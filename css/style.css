@@ -2227,7 +2227,7 @@ body {
   }
 
   .battle-arena {
-    height: clamp(172px, calc(100svh - 178px), 228px);
+    height: clamp(160px, calc(100svh - 196px), 214px);
   }
 
   .fighter-slot {
@@ -2271,9 +2271,7 @@ body {
   }
 
   .how-to-play {
-    padding: 3px 8px;
-    font-size: 10.5px;
-    margin-bottom: 4px;
+    display: none;
   }
 
   .modifier-panel {
@@ -2299,9 +2297,7 @@ body {
   .action-dock {
     margin-top: 4px;
     justify-content: center;
-    position: sticky;
-    bottom: 4px;
-    z-index: 20;
+    position: static;
   }
 
   .parry-legend {
