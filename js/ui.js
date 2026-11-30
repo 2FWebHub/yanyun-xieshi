@@ -145,6 +145,10 @@
       resetProgressBtn: document.getElementById('reset-progress-btn'),
 
       // Wardrobe
+      wardrobeStage: document.getElementById('wardrobe-stage'),
+      wardrobePrevBtn: document.getElementById('wardrobe-prev-btn'),
+      wardrobeNextBtn: document.getElementById('wardrobe-next-btn'),
+      wardrobeIndexBadge: document.getElementById('wardrobe-index-badge'),
       wardrobeCanvas: document.getElementById('wardrobe-fx-canvas'),
       wardrobeHeroine: document.getElementById('wardrobe-heroine'),
       btnDemoSlash: document.getElementById('btn-demo-slash'),
@@ -369,6 +373,43 @@
     this.dom.wardrobeActionBtn.addEventListener('click', function () {
       self.handleWardrobeAction();
     });
+
+    if (this.dom.wardrobePrevBtn) {
+      this.dom.wardrobePrevBtn.addEventListener('click', function () {
+        self.stepWardrobeOutfit(-1);
+      });
+    }
+
+    if (this.dom.wardrobeNextBtn) {
+      this.dom.wardrobeNextBtn.addEventListener('click', function () {
+        self.stepWardrobeOutfit(1);
+      });
+    }
+
+    if (this.dom.wardrobeStage) {
+      var swipeStartX = 0;
+      var swipeStartY = 0;
+      var swipeActive = false;
+
+      this.dom.wardrobeStage.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (e.target && e.target.closest && e.target.closest('button')) return;
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+        swipeActive = true;
+      }, { passive: true });
+
+      this.dom.wardrobeStage.addEventListener('touchend', function (e) {
+        if (!swipeActive) return;
+        swipeActive = false;
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - swipeStartX;
+        var dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          self.stepWardrobeOutfit(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
 
     global.addEventListener('resize', function () {
       if (self.battleFx) self.battleFx.resize();
@@ -747,13 +788,71 @@
     );
   };
 
-  UIController.prototype.renderWardrobe = function (snap) {
+  UIController.prototype.stepWardrobeOutfit = function (delta) {
+    var outfits = YG.OUTFITS || [];
+    if (!outfits.length) return;
+    var currentIdx = -1;
+    for (var i = 0; i < outfits.length; i++) {
+      if (outfits[i].id === this.previewOutfitId) {
+        currentIdx = i;
+        break;
+      }
+    }
+    if (currentIdx === -1) currentIdx = 0;
+    var nextIdx = (currentIdx + delta + outfits.length) % outfits.length;
+    YG.AudioFX.unlock();
+    YG.AudioFX.playUiClick();
+    this.previewOutfitId = outfits[nextIdx].id;
+    this.renderWardrobe(YG.State.get(), { centerActive: true });
+    YG.setChibiState(this.dom.wardrobeHeroine, 'twirl', 680);
+  };
+
+  UIController.prototype.scrollWardrobeActiveCard = function (forceCenter) {
+    var grid = this.dom.wardrobeGrid;
+    if (!grid) return;
+    var activeCard = grid.querySelector('.outfit-card.is-previewing');
+    if (!activeCard) return;
+
+    if (grid.scrollWidth > grid.clientWidth + 4) {
+      var cardLeft = activeCard.offsetLeft;
+      var cardRight = cardLeft + activeCard.offsetWidth;
+      var viewLeft = grid.scrollLeft;
+      var viewRight = viewLeft + grid.clientWidth;
+      if (forceCenter || cardLeft < viewLeft + 8 || cardRight > viewRight - 8) {
+        var targetLeft = Math.max(0, cardLeft - (grid.clientWidth - activeCard.offsetWidth) / 2);
+        grid.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      }
+    } else if (grid.scrollHeight > grid.clientHeight + 4) {
+      var cardTop = activeCard.offsetTop;
+      var cardBottom = cardTop + activeCard.offsetHeight;
+      var viewTop = grid.scrollTop;
+      var viewBottom = viewTop + grid.clientHeight;
+      if (cardTop < viewTop + 6 || cardBottom > viewBottom - 6) {
+        var targetTop = Math.max(0, cardTop - (grid.clientHeight - activeCard.offsetHeight) / 2);
+        grid.scrollTo({ top: targetTop, behavior: 'smooth' });
+      }
+    }
+  };
+
+  UIController.prototype.renderWardrobe = function (snap, options) {
     var self = this;
     this.dom.wardrobeBayinVal.textContent = String(snap.bayinqiao);
 
     var preview = YG.getOutfit(this.previewOutfitId);
     var unlocked = snap.unlockedOutfits.indexOf(preview.id) !== -1;
     var equipped = snap.equippedOutfit === preview.id;
+
+    var outfits = YG.OUTFITS || [];
+    var previewIdx = 0;
+    for (var idx = 0; idx < outfits.length; idx++) {
+      if (outfits[idx].id === preview.id) {
+        previewIdx = idx;
+        break;
+      }
+    }
+    if (this.dom.wardrobeIndexBadge) {
+      this.dom.wardrobeIndexBadge.textContent = (previewIdx + 1) + ' / ' + outfits.length;
+    }
 
     YG.renderChibiHeroine(this.dom.wardrobeHeroine, preview.id, {
       idPrefix: 'wardrobe_hero_',
@@ -791,6 +890,9 @@
       this.dom.wardrobeActionBtn.textContent = '需 ' + preview.cost + ' 顆八音竅（尚缺 ' + (preview.cost - snap.bayinqiao) + ' 顆）';
     }
 
+    var prevScrollLeft = this.dom.wardrobeGrid.scrollLeft;
+    var prevScrollTop = this.dom.wardrobeGrid.scrollTop;
+
     this.dom.wardrobeGrid.innerHTML = YG.OUTFITS.map(function (o) {
       var isUnlocked = snap.unlockedOutfits.indexOf(o.id) !== -1;
       var isEquipped = snap.equippedOutfit === o.id;
@@ -816,14 +918,21 @@
       ].join('');
     }).join('');
 
+    this.dom.wardrobeGrid.scrollLeft = prevScrollLeft;
+    this.dom.wardrobeGrid.scrollTop = prevScrollTop;
+
     this.dom.wardrobeGrid.querySelectorAll('.outfit-card').forEach(function (card) {
       card.addEventListener('click', function () {
         YG.AudioFX.unlock();
         YG.AudioFX.playUiClick();
         self.previewOutfitId = card.dataset.outfitId;
-        self.renderWardrobe(YG.State.get());
+        self.renderWardrobe(YG.State.get(), { centerActive: true });
         YG.setChibiState(self.dom.wardrobeHeroine, 'twirl', 680);
       });
+    });
+
+    global.requestAnimationFrame(function () {
+      self.scrollWardrobeActiveCard(Boolean(options && options.centerActive));
     });
   };
 

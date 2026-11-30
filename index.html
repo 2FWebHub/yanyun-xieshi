@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>燕雲十六聲・一念卸勢｜國風 Q 版互動小遊戲</title>
-  <link rel="stylesheet" href="css/style.css?v=20261130c">
+  <link rel="stylesheet" href="css/style.css?v=20261130d">
   <script defer src="js/outfits.js?v=20261130b"></script>
   <script defer src="js/state.js?v=20261130b"></script>
   <script defer src="js/audio.js?v=20261130b"></script>
@@ -12,7 +12,7 @@
   <script defer src="js/enemy.js?v=20261130b"></script>
   <script defer src="js/fx.js?v=20261130b"></script>
   <script defer src="js/game.js?v=20261130b"></script>
-  <script defer src="js/ui.js?v=20261130b"></script>
+  <script defer src="js/ui.js?v=20261130d"></script>
   <script defer src="js/main.js?v=20261130b"></script>
 </head>
 <body>
@@ -321,17 +321,22 @@
         <div class="wardrobe-layout">
           <!-- Left Live Showcase Pedestal -->
           <div class="wardrobe-pedestal-card">
-            <div class="pedestal-stage" id="wardrobe-stage">
-              <canvas class="fx-canvas" id="wardrobe-fx-canvas"></canvas>
-              <div class="wardrobe-pedestal-ring" aria-hidden="true"></div>
-              <div class="chibi-container is-showcase" id="wardrobe-heroine" data-state="idle"></div>
-            </div>
+            <div class="wardrobe-stage-block">
+              <div class="pedestal-stage" id="wardrobe-stage">
+                <canvas class="fx-canvas" id="wardrobe-fx-canvas"></canvas>
+                <div class="wardrobe-pedestal-ring" aria-hidden="true"></div>
+                <div class="chibi-container is-showcase" id="wardrobe-heroine" data-state="idle"></div>
+                <button class="pedestal-nav-btn is-prev" id="wardrobe-prev-btn" type="button" aria-label="上一套服飾">‹</button>
+                <button class="pedestal-nav-btn is-next" id="wardrobe-next-btn" type="button" aria-label="下一套服飾">›</button>
+                <span class="pedestal-index-badge" id="wardrobe-index-badge">1 / 10</span>
+              </div>
 
-            <div class="wardrobe-pose-bar">
-              <button class="btn-chip" id="btn-demo-slash" type="button">演武展示</button>
-              <button class="btn-chip" id="btn-demo-parry" type="button">卸勢姿態</button>
-              <button class="btn-chip" id="btn-demo-twirl" type="button">轉身展示</button>
-              <button class="btn-chip is-accent" id="btn-toggle-hat" type="button" hidden>取下斗笠</button>
+              <div class="wardrobe-pose-bar">
+                <button class="btn-chip" id="btn-demo-slash" type="button">演武展示</button>
+                <button class="btn-chip" id="btn-demo-parry" type="button">卸勢姿態</button>
+                <button class="btn-chip" id="btn-demo-twirl" type="button">轉身展示</button>
+                <button class="btn-chip is-accent" id="btn-toggle-hat" type="button" hidden>取下斗笠</button>
+              </div>
             </div>
 
             <div class="wardrobe-detail-box">
