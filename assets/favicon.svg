@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sealBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c9372c" />
+      <stop offset="55%" stop-color="#a3221a" />
+      <stop offset="100%" stop-color="#6b1410" />
+    </linearGradient>
+    <linearGradient id="goldBorder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b8" />
+      <stop offset="50%" stop-color="#f5c242" />
+      <stop offset="100%" stop-color="#c9881c" />
+    </linearGradient>
+    <linearGradient id="bladeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#e3eef2" />
+      <stop offset="100%" stop-color="#9cc2c9" />
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8d6" />
+      <stop offset="50%" stop-color="#f5c242" />
+      <stop offset="100%" stop-color="#ff8c42" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Vermilion Seal Square -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#sealBg)" stroke="url(#goldBorder)" stroke-width="14" />
+  <rect x="46" y="46" width="420" height="420" rx="88" fill="none" stroke="rgba(255, 240, 184, 0.35)" stroke-width="4" />
+
+  <!-- Golden Parry Crescent Arc -->
+  <path d="M126,348 A176,176 0 0,1 352,118 A154,154 0 0,0 156,332 Z" fill="url(#arcGrad)" opacity="0.95" />
+  <circle cx="352" cy="126" r="14" fill="#fff8dc" />
+  <path d="M352,96 L358,120 L382,126 L358,132 L352,156 L346,132 L322,126 L346,120 Z" fill="#fff8dc" />
+
+  <!-- Stylized Diagonal Wuxia Sword -->
+  <g transform="translate(256, 256) rotate(42) translate(-256, -256)">
+    <!-- Blade -->
+    <path d="M256,64 L274,108 L272,306 L240,306 L238,108 Z" fill="url(#bladeGrad)" stroke="#261816" stroke-width="6" stroke-linejoin="round" />
+    <line x1="256" y1="92" x2="256" y2="296" stroke="#6f939a" stroke-width="4" opacity="0.7" />
+    <!-- Guard -->
+    <path d="M204,306 Q256,288 308,306 L296,328 Q256,316 216,328 Z" fill="url(#goldBorder)" stroke="#261816" stroke-width="6" stroke-linejoin="round" />
+    <!-- Grip & Pommel -->
+    <rect x="244" y="324" width="24" height="72" rx="6" fill="#2c2422" stroke="url(#goldBorder)" stroke-width="4" />
+    <circle cx="256" cy="408" r="16" fill="url(#goldBorder)" stroke="#261816" stroke-width="5" />
+  </g>
+</svg>

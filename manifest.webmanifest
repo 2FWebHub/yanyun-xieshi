@@ -1,0 +1,23 @@
+{
+  "name": "燕雲十六聲・一念卸勢",
+  "short_name": "一念卸勢",
+  "description": "純網頁國風 Q 版武俠彈反小遊戲：江湖試煉、車輪連戰、無盡連破、木樁特訓、和鳴合竅與霓裳衣櫥。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4efe4",
+  "theme_color": "#f4efe4",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

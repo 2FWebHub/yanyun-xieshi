@@ -56,8 +56,20 @@
         onVictory: function (summary) {
           self.renderVictoryOverlay(summary);
         },
-        onDefeat: function () {
-          self.renderDefeatOverlay();
+        onRushBuffOffer: function (offerData) {
+          self.renderRushBuffOffer(offerData);
+        },
+        onEndlessFinish: function (summary) {
+          self.renderEndlessFinish(summary);
+        },
+        onPracticeTiming: function (stats) {
+          self.renderPracticeTiming(stats);
+        },
+        onCombatEvent: function (eventName, payload) {
+          self.handleCombatAchievementEvent(eventName, payload);
+        },
+        onDefeat: function (summary) {
+          self.renderDefeatOverlay(summary);
         }
       }
     );
@@ -68,6 +80,8 @@
     });
 
     this.combat.setStage('stage1');
+    this.renderPracticeDrillBar();
+    this.updateModeVisibility();
     this.syncFromState(snap);
     this.renderStageSelector(snap);
   };
@@ -79,6 +93,7 @@
       toastBanner: document.getElementById('toast-banner'),
       navRitualDot: document.getElementById('nav-ritual-dot'),
       navWardrobeDot: document.getElementById('nav-wardrobe-dot'),
+      navAchieveDot: document.getElementById('nav-achieve-dot'),
 
       pillNiaoniao: document.getElementById('pill-niaoniao'),
       hudNiaoniao: document.getElementById('hud-niaoniao'),
@@ -86,7 +101,13 @@
       soundToggleBtn: document.getElementById('sound-toggle-btn'),
       soundToggleLabel: document.getElementById('sound-toggle-label'),
 
+      modePills: document.querySelectorAll('.mode-pill'),
+      practiceDrillBar: document.getElementById('practice-drill-bar'),
+      practiceTimingHud: document.getElementById('practice-timing-hud'),
+      practiceTimingText: document.getElementById('practice-timing-text'),
+      practiceStopBtn: document.getElementById('practice-stop-btn'),
       stageSelector: document.getElementById('stage-selector'),
+      battlePlayerTitle: document.getElementById('battle-player-title'),
       battlePlayerOutfitName: document.getElementById('battle-player-outfit-name'),
       hudCombo: document.getElementById('hud-combo'),
       hudHearts: document.getElementById('hud-hearts'),
@@ -107,10 +128,20 @@
       overlayStageBadge: document.getElementById('overlay-stage-badge'),
       overlayBossTitle: document.getElementById('overlay-boss-title'),
       overlayStageDesc: document.getElementById('overlay-stage-desc'),
+      modifierPanel: document.getElementById('modifier-panel'),
       startBattleBtn: document.getElementById('start-battle-btn'),
+
+      overlayRushBuff: document.getElementById('overlay-rush-buff'),
+      rushBuffProgress: document.getElementById('rush-buff-progress'),
+      rushBuffDesc: document.getElementById('rush-buff-desc'),
+      rushBuffGrid: document.getElementById('rush-buff-grid'),
 
       overlayVictory: document.getElementById('overlay-victory'),
       victoryGrade: document.getElementById('victory-grade'),
+      victoryTitle: document.getElementById('victory-title'),
+      vicScoreLabel: document.getElementById('vic-score-label'),
+      vicComboLabel: document.getElementById('vic-combo-label'),
+      vicPerfectLabel: document.getElementById('vic-perfect-label'),
       vicScore: document.getElementById('vic-score'),
       vicCombo: document.getElementById('vic-combo'),
       vicPerfect: document.getElementById('vic-perfect'),
@@ -121,7 +152,15 @@
       gotoWardrobeBtn: document.getElementById('goto-wardrobe-btn'),
 
       overlayDefeat: document.getElementById('overlay-defeat'),
+      defeatDesc: document.getElementById('defeat-desc'),
       retryDefeatBtn: document.getElementById('retry-defeat-btn'),
+
+      // Achievements
+      achCountVal: document.getElementById('ach-count-val'),
+      achEquippedTitle: document.getElementById('ach-equipped-title'),
+      achRushBest: document.getElementById('ach-rush-best'),
+      achEndlessBest: document.getElementById('ach-endless-best'),
+      achievementsGrid: document.getElementById('achievements-grid'),
 
       parryBtn: document.getElementById('parry-btn'),
       parryBtnLabel: document.getElementById('parry-btn-label'),
@@ -175,6 +214,30 @@
         self.switchTab(tabBtn.dataset.tab);
       });
     });
+
+    if (this.dom.modePills) {
+      this.dom.modePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          YG.AudioFX.unlock();
+          YG.AudioFX.playUiClick();
+          self.combat.setMode(pill.dataset.mode);
+          self.updateModeVisibility();
+          self.renderStageSelector(YG.State.get());
+        });
+      });
+    }
+
+    if (this.dom.practiceStopBtn) {
+      this.dom.practiceStopBtn.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+      });
+      this.dom.practiceStopBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        self.combat.stop();
+      });
+    }
 
     this.dom.soundToggleBtn.addEventListener('click', function () {
       var cur = YG.State.get().soundEnabled;
@@ -256,6 +319,7 @@
     });
 
     this.dom.arena.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.practice-timing-hud')) return;
       if (e.target.closest('.arena-overlay') && self.dom.battleOverlay.classList.contains('is-visible')) {
         return;
       }
@@ -268,13 +332,13 @@
       if (e.repeat) return;
       if (self.activeTab === 'battle') {
         if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Enter') {
-          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready') {
+          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready' || self.combat.state === 'clash') {
             e.preventDefault();
             YG.AudioFX.unlock();
             self.combat.parry();
           }
         } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
-          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready') {
+          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready' || self.combat.state === 'clash') {
             e.preventDefault();
             YG.AudioFX.unlock();
             self.combat.dodge();
@@ -462,7 +526,59 @@
       this.wardrobeFx.resize();
       this.wardrobeFx.start();
       this.renderWardrobe(YG.State.get());
+    } else if (tabName === 'achievements') {
+      this.battleFx.stop();
+      this.wardrobeFx.stop();
+      this.ritualFx.stop();
+      this.renderAchievements(YG.State.get());
     }
+  };
+
+  UIController.prototype.updateModeVisibility = function () {
+    var mode = this.combat ? this.combat.mode : 'classic';
+    if (this.dom.modePills) {
+      this.dom.modePills.forEach(function (pill) {
+        pill.classList.toggle('is-active', pill.dataset.mode === mode);
+      });
+    }
+    if (this.dom.stageSelector) {
+      this.dom.stageSelector.hidden = mode !== 'classic';
+    }
+    if (this.dom.practiceDrillBar) {
+      this.dom.practiceDrillBar.hidden = mode !== 'practice';
+    }
+  };
+
+  UIController.prototype.renderPracticeDrillBar = function () {
+    var bar = this.dom.practiceDrillBar;
+    if (!bar || !YG.PRACTICE_DRILLS) return;
+    var self = this;
+    var curDrill = this.combat ? this.combat.practiceDrill : 'mixed';
+    bar.innerHTML = YG.PRACTICE_DRILLS.map(function (d) {
+      return '<button type="button" class="drill-chip' + (d.id === curDrill ? ' is-active' : '') + '" data-drill="' + d.id + '" title="' + d.desc + '">' + d.name + '</button>';
+    }).join('');
+    bar.querySelectorAll('.drill-chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        self.combat.setPracticeDrill(btn.dataset.drill);
+        self.renderPracticeDrillBar();
+      });
+    });
+  };
+
+  UIController.prototype.renderPracticeTiming = function (stats) {
+    if (!this.dom.practiceTimingText) return;
+    var avg = stats.attempts > 0 ? Math.round(stats.totalAbsMs / stats.attempts) : 0;
+    var deltaStr = stats.lastDelta === null
+      ? stats.lastLabel
+      : (stats.lastDelta === 0
+        ? '±0ms 完全同步！'
+        : stats.lastDelta < 0
+          ? '偏早 ' + Math.abs(stats.lastDelta) + 'ms'
+          : '偏晚 +' + stats.lastDelta + 'ms');
+    this.dom.practiceTimingText.textContent =
+      (stats.lastLabel ? stats.lastLabel + '：' : '') + deltaStr + ' ｜ 平均誤差 ' + avg + 'ms（' + stats.attempts + ' 回）';
   };
 
   UIController.prototype.syncFromState = function (snap) {
@@ -480,10 +596,21 @@
     });
     this.dom.navRitualDot.hidden = !canSynth;
     this.dom.navWardrobeDot.hidden = !(snap.bayinqiao >= lowestLockedCost);
+    var hasUnclaimedAch = (snap.unlockedAchievements || []).some(function (id) {
+      return (snap.claimedAchievements || []).indexOf(id) === -1;
+    });
+    if (this.dom.navAchieveDot) {
+      this.dom.navAchieveDot.hidden = !hasUnclaimedAch;
+    }
 
-    // Update Battle Heroine & FX
+    // Update Battle Heroine, Title & FX
     var equipped = YG.getOutfit(snap.equippedOutfit);
     this.dom.battlePlayerOutfitName.textContent = '少東家・' + equipped.name;
+    if (this.dom.battlePlayerTitle) {
+      var titleLabel = snap.equippedTitle && YG.getTitleLabel ? YG.getTitleLabel(snap.equippedTitle) : '';
+      this.dom.battlePlayerTitle.textContent = titleLabel ? '【' + titleLabel + '】' : '';
+      this.dom.battlePlayerTitle.hidden = !titleLabel;
+    }
     YG.renderChibiHeroine(this.dom.battleHeroine, equipped.id, {
       idPrefix: 'battle_hero_',
       hatEnabled: snap.hatEnabled
@@ -500,6 +627,9 @@
 
     // Update Wardrobe view
     this.renderWardrobe(snap);
+
+    // Update Achievements view
+    this.renderAchievements(snap);
   };
 
   UIController.prototype.showToast = function (msg) {
@@ -620,16 +750,51 @@
   };
 
   UIController.prototype.renderCombatOverlay = function (state, stage) {
+    var mode = this.combat ? this.combat.mode : 'classic';
     this.dom.overlayIdle.hidden = state !== 'idle';
+    if (this.dom.overlayRushBuff) {
+      this.dom.overlayRushBuff.hidden = state !== 'rush_buff';
+    }
     this.dom.overlayVictory.hidden = state !== 'victory';
     this.dom.overlayDefeat.hidden = state !== 'defeat';
 
+    if (this.dom.practiceTimingHud) {
+      this.dom.practiceTimingHud.hidden = !(mode === 'practice' && (state === 'fighting' || state === 'intro'));
+      if (state === 'intro' && this.dom.practiceTimingText) {
+        this.dom.practiceTimingText.textContent = '待敵出招・即時顯示毫秒誤差';
+      }
+    }
+
+    if (this.dom.modifierPanel) {
+      this.dom.modifierPanel.hidden = mode === 'practice' || mode === 'endless';
+    }
+
     if (state === 'idle') {
-      this.dom.overlayStageBadge.textContent = stage.name + '・' + stage.difficulty;
-      this.dom.overlayBossTitle.textContent = '挑戰・' + stage.bossName;
-      this.dom.overlayStageDesc.textContent = stage.desc;
+      if (mode === 'rush') {
+        var total = this.combat ? this.combat.getAvailableStageIds().length : 4;
+        this.dom.overlayStageBadge.textContent = '肉鴿連戰・' + total + ' 關車輪試劍';
+        this.dom.overlayBossTitle.textContent = '江湖連戰・車輪試劍';
+        this.dom.overlayStageDesc.textContent = '氣血跨關繼承！每勝一場可從「三張江湖秘技」中擇一強化流派，一路連挑群雄直取首勝豐賞！';
+        this.dom.startBattleBtn.textContent = '開啟連戰';
+      } else if (mode === 'endless') {
+        this.dom.overlayStageBadge.textContent = '無盡生存・百刃修羅';
+        this.dom.overlayBossTitle.textContent = '無盡連破・極限試煉';
+        this.dom.overlayStageDesc.textContent = '3 顆氣血踏入無盡幻陣！每 8 次防禦輪換強敵且攻速節節攀升，每防禦 4 招轉化為裊裊之音獎勵！';
+        this.dom.startBattleBtn.textContent = '踏入修羅陣';
+      } else if (mode === 'practice') {
+        var drill = YG.getPracticeDrill ? YG.getPracticeDrill(this.combat.practiceDrill) : null;
+        this.dom.overlayStageBadge.textContent = '木樁特訓・不死身演武';
+        this.dom.overlayBossTitle.textContent = '毫秒特訓・' + (drill ? drill.name : '綜合節奏');
+        this.dom.overlayStageDesc.textContent = drill ? drill.desc : '不會陣亡，每次出手即時顯示毫秒誤差。';
+        this.dom.startBattleBtn.textContent = '開始特訓';
+      } else {
+        this.dom.overlayStageBadge.textContent = stage.name + '・' + stage.difficulty;
+        this.dom.overlayBossTitle.textContent = '挑戰・' + stage.bossName;
+        this.dom.overlayStageDesc.textContent = stage.desc;
+        this.dom.startBattleBtn.textContent = '拔劍迎敵';
+      }
       this.dom.battleOverlay.classList.add('is-visible');
-    } else if (state === 'victory' || state === 'defeat') {
+    } else if (state === 'victory' || state === 'defeat' || state === 'rush_buff') {
       this.dom.battleOverlay.classList.add('is-visible');
     } else {
       this.dom.battleOverlay.classList.remove('is-visible');
@@ -651,25 +816,88 @@
     }
   };
 
+  UIController.prototype.renderRushBuffOffer = function (offerData) {
+    if (!this.dom.rushBuffGrid) return;
+    var self = this;
+    this.dom.rushBuffProgress.textContent = '連戰進度 ' + offerData.defeatedCount + ' / ' + offerData.totalStages + ' 勝';
+    this.dom.rushBuffDesc.textContent =
+      '已擊破「' + offerData.defeatedStage.bossName + '」！擇一道心法迎戰下一陣「' + offerData.nextStage.name + '・' + offerData.nextStage.bossName + '」：';
+
+    this.dom.rushBuffGrid.innerHTML = offerData.options.map(function (b) {
+      return [
+        '<button type="button" class="rush-buff-card" data-buff-id="' + b.id + '">',
+        '  <span class="rush-buff-tag">' + b.tag + '</span>',
+        '  <strong class="rush-buff-name">' + b.name + '</strong>',
+        '  <span class="rush-buff-copy">' + b.desc + '</span>',
+        '</button>'
+      ].join('');
+    }).join('');
+
+    this.dom.rushBuffGrid.querySelectorAll('.rush-buff-card').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        e.stopPropagation();
+        YG.AudioFX.unlock();
+        YG.AudioFX.playEquip();
+        self.combat.applyRushBuffAndContinue(card.dataset.buffId);
+      });
+    });
+  };
+
   UIController.prototype.renderVictoryOverlay = function (summary) {
+    var r = summary.rewardInfo;
     this.dom.victoryGrade.textContent = summary.grade;
+    if (this.dom.vicScoreLabel) this.dom.vicScoreLabel.textContent = '戰意積分';
+    if (this.dom.vicComboLabel) this.dom.vicComboLabel.textContent = '最高連破';
+    if (this.dom.vicPerfectLabel) this.dom.vicPerfectLabel.textContent = '完美卸勢';
     this.dom.vicScore.textContent = String(summary.score);
     this.dom.vicCombo.textContent = String(summary.maxCombo);
     this.dom.vicPerfect.textContent = String(summary.perfectCount);
 
-    var r = summary.rewardInfo;
-    this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
-    var parts = ['基礎 +' + r.baseReward];
-    if (r.gradeBonus > 0) parts.push(summary.grade + '等 +' + r.gradeBonus);
-    if (r.firstBonus > 0) parts.push('首通 +' + r.firstBonus);
-    if (r.rewardMult > 1) parts.push('詞條倍率 ×' + r.rewardMult.toFixed(1));
-    this.dom.vicRewardDetail.textContent = parts.join(' ｜ ') + '（目前共 ' + r.totalNiaoniao + ' 枚）';
+    if (summary.mode === 'rush') {
+      if (this.dom.victoryTitle) this.dom.victoryTitle.textContent = '車輪試劍・稱雄勝出！';
+      this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
+      this.dom.vicRewardDetail.textContent =
+        '連破 ' + r.defeatedCount + ' 關' + (r.rewardMult > 1 ? ' ｜ 詞條 ×' + r.rewardMult.toFixed(1) : '') + '（目前共 ' + r.totalNiaoniao + ' 枚）';
+    } else {
+      if (this.dom.victoryTitle) this.dom.victoryTitle.textContent = '一念破勢・勝出！';
+      this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
+      var parts = ['基礎 +' + r.baseReward];
+      if (r.gradeBonus > 0) parts.push(summary.grade + '等 +' + r.gradeBonus);
+      if (r.firstBonus > 0) parts.push('首通 +' + r.firstBonus);
+      if (r.rewardMult > 1) parts.push('詞條倍率 ×' + r.rewardMult.toFixed(1));
+      this.dom.vicRewardDetail.textContent = parts.join(' ｜ ') + '（目前共 ' + r.totalNiaoniao + ' 枚）';
+    }
 
     this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= 10 ? '集滿 10 枚！前往合成八音竅' : '前往和鳴合竅';
   };
 
-  UIController.prototype.renderDefeatOverlay = function () {
-    // Handled via renderCombatOverlay visibility
+  UIController.prototype.renderEndlessFinish = function (summary) {
+    var r = summary.rewardInfo;
+    var rank = summary.totalDefenses >= 40 ? '神' : summary.totalDefenses >= 25 ? '甲' : summary.totalDefenses >= 12 ? '乙' : '丙';
+    this.dom.victoryGrade.textContent = rank;
+    if (this.dom.victoryTitle) this.dom.victoryTitle.textContent = '無盡修羅・戰績結算';
+    if (this.dom.vicScoreLabel) this.dom.vicScoreLabel.textContent = '總計破招';
+    if (this.dom.vicComboLabel) this.dom.vicComboLabel.textContent = '最高連破';
+    if (this.dom.vicPerfectLabel) this.dom.vicPerfectLabel.textContent = '戰意積分';
+    this.dom.vicScore.textContent = String(summary.totalDefenses);
+    this.dom.vicCombo.textContent = String(summary.maxCombo);
+    this.dom.vicPerfect.textContent = String(summary.score);
+
+    this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
+    this.dom.vicRewardDetail.textContent =
+      '每 4 次成功防禦獲 1 枚裊裊（目前共 ' + r.totalNiaoniao + ' 枚）';
+    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= 10 ? '集滿 10 枚！前往合成八音竅' : '前往和鳴合竅';
+  };
+
+  UIController.prototype.renderDefeatOverlay = function (summary) {
+    if (!this.dom.defeatDesc) return;
+    if (summary && summary.mode === 'rush' && summary.rewardInfo) {
+      var r = summary.rewardInfo;
+      this.dom.defeatDesc.textContent =
+        '本次連破 ' + r.defeatedCount + ' / ' + r.totalStages + ' 關，仍獲得 +' + r.reward + ' 枚裊裊之音安慰獎（目前共 ' + r.totalNiaoniao + ' 枚）。';
+    } else {
+      this.dom.defeatDesc.textContent = '刀劍無眼，抓準預警圈縮至中心的一瞬出劍卸勢即可破敵。';
+    }
   };
 
   UIController.prototype.renderRitualView = function (snap) {
@@ -749,6 +977,7 @@
           YG.AudioFX.playVictory();
           self.dom.ritualStatusMsg.textContent =
             '✨ 天籟雙鳴！（6 全中・完美 ' + summary.perfects + '）暴擊獲得「八音竅」×2！';
+          self.grantAchievement('ritual_crit');
         } else if (summary.tier === 'upper') {
           self.dom.ritualStatusMsg.textContent =
             '🎵 上品共鳴！（命中 ' + summary.hits + '/6）獲得「八音竅」×1 ＋ 返還 3 枚裊裊之音！';
@@ -955,10 +1184,125 @@
         } else {
           YG.AudioFX.playSynthesizeReveal();
         }
+        var postSnap = YG.State.get();
+        if (postSnap.unlockedOutfits.length >= 5) {
+          this.grantAchievement('wardrobe_5');
+        }
         YG.setChibiState(this.dom.wardrobeHeroine, 'slash', 450);
         this.wardrobeFx.spawnShowcaseSlash(YG.getOutfit(id));
       }
     }
+  };
+
+  UIController.prototype.grantAchievement = function (id) {
+    var ach = YG.State.unlockAchievement(id);
+    if (ach) {
+      this.showToast('🏆 解鎖成就「' + ach.name + '」！可至風華成就領獎與佩戴稱號【' + ach.title + '】');
+    }
+  };
+
+  UIController.prototype.handleCombatAchievementEvent = function (eventName, payload) {
+    if (eventName === 'rescue_success') {
+      var rCount = YG.State.incrementStat('rescueCount', 1);
+      if (rCount >= 5) this.grantAchievement('rescue_master');
+    } else if (eventName === 'boosted_parry') {
+      var bCount = YG.State.incrementStat('boostedParryCount', 1);
+      if (bCount >= 5) this.grantAchievement('gold_counter');
+    } else if (eventName === 'stage_victory') {
+      if (payload.stageId === 'stage1') this.grantAchievement('first_blood');
+      if (payload.stageId === 'stage2') this.grantAchievement('kaifeng_clear');
+      if (payload.stageId === 'stage_jiangnan') this.grantAchievement('jiangnan_clear');
+      if (payload.stageId === 'stage3') this.grantAchievement('hexi_clear');
+      if (payload.missCount === 0 && payload.hpLeft >= payload.maxHp) {
+        this.grantAchievement('flawless_win');
+      }
+      if (payload.oneHp && payload.hpLeft >= 1) {
+        this.grantAchievement('one_hp_hero');
+      }
+    } else if (eventName === 'rush_victory') {
+      this.grantAchievement('rush_champion');
+    } else if (eventName === 'endless_finish') {
+      if (payload.totalDefenses >= 25 || payload.maxCombo >= 20) {
+        this.grantAchievement('endless_25');
+      }
+    }
+  };
+
+  UIController.prototype.renderAchievements = function (snap) {
+    if (!this.dom.achievementsGrid || !YG.ACHIEVEMENTS) return;
+    var self = this;
+    var unlocked = snap.unlockedAchievements || [];
+    var claimed = snap.claimedAchievements || [];
+    var stats = snap.stats || {};
+
+    if (this.dom.achCountVal) {
+      this.dom.achCountVal.textContent = unlocked.length + ' / ' + YG.ACHIEVEMENTS.length;
+    }
+    if (this.dom.achEquippedTitle) {
+      var equippedLabel = snap.equippedTitle && YG.getTitleLabel ? YG.getTitleLabel(snap.equippedTitle) : '';
+      this.dom.achEquippedTitle.textContent = equippedLabel ? '【' + equippedLabel + '】' : '未佩戴';
+    }
+    if (this.dom.achRushBest) {
+      this.dom.achRushBest.textContent =
+        stats.rushClears > 0
+          ? '完勝 ' + stats.rushClears + ' 次（最高 ' + stats.bestRushStage + ' 關）'
+          : stats.bestRushStage > 0
+            ? '最高連破 ' + stats.bestRushStage + ' 關'
+            : '未出征';
+    }
+    if (this.dom.achEndlessBest) {
+      this.dom.achEndlessBest.textContent = (stats.bestEndlessDefenses || 0) + ' 破 / ' + (stats.bestEndlessStreak || 0) + ' 連';
+    }
+
+    this.dom.achievementsGrid.innerHTML = YG.ACHIEVEMENTS.map(function (ach) {
+      var isUnlocked = unlocked.indexOf(ach.id) !== -1;
+      var isClaimed = claimed.indexOf(ach.id) !== -1;
+      var isTitleEquipped = snap.equippedTitle === ach.id;
+      var rewardLabel = ach.rewardAmount + ' ' + (ach.rewardType === 'bayinqiao' ? '八音竅' : '裊裊之音');
+
+      var actionHtml = '';
+      if (!isUnlocked) {
+        actionHtml = '<span class="ach-status-pill is-locked">未達成</span>';
+      } else if (!isClaimed) {
+        actionHtml = '<button type="button" class="btn-primary btn-ach-claim" data-ach-id="' + ach.id + '">領取 ' + rewardLabel + '</button>';
+      } else {
+        actionHtml = '<button type="button" class="btn-chip btn-ach-title' + (isTitleEquipped ? ' is-accent' : '') + '" data-ach-id="' + ach.id + '">' + (isTitleEquipped ? '卸下稱號' : '佩戴稱號') + '</button>';
+      }
+
+      return [
+        '<article class="achievement-card' + (isUnlocked ? ' is-unlocked' : '') + (isTitleEquipped ? ' is-equipped' : '') + '">',
+        '  <div class="ach-top">',
+        '    <div>',
+        '      <h3 class="ach-name">' + ach.name + '</h3>',
+        '      <span class="ach-title-tag">稱號：【' + ach.title + '】</span>',
+        '    </div>',
+        '    <span class="ach-reward-pill">獎勵 +' + rewardLabel + '</span>',
+        '  </div>',
+        '  <p class="ach-desc">' + ach.desc + '</p>',
+        '  <div class="ach-actions">' + actionHtml + '</div>',
+        '</article>'
+      ].join('');
+    }).join('');
+
+    this.dom.achievementsGrid.querySelectorAll('.btn-ach-claim').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        var res = YG.State.claimAchievement(btn.dataset.achId);
+        if (res.ok) {
+          YG.AudioFX.playSynthesizeReveal();
+          var label = res.achievement.rewardAmount + ' ' + (res.achievement.rewardType === 'bayinqiao' ? '八音竅' : '裊裊之音');
+          self.showToast('🎁 已領取成就「' + res.achievement.name + '」獎勵 +' + label + '！');
+        }
+      });
+    });
+
+    this.dom.achievementsGrid.querySelectorAll('.btn-ach-title').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        YG.State.equipTitle(btn.dataset.achId);
+      });
+    });
   };
 
   YG.UI = new UIController();

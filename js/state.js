@@ -4,6 +4,17 @@
   var YG = (global.YanyunGame = global.YanyunGame || {});
   var STORAGE_KEY = 'yanyun_xieshi_v1';
 
+  function defaultStats() {
+    return {
+      rescueCount: 0,
+      boostedParryCount: 0,
+      bestRushStage: 0,
+      rushClears: 0,
+      bestEndlessStreak: 0,
+      bestEndlessDefenses: 0
+    };
+  }
+
   function defaultData() {
     return {
       niaoniao: 0,
@@ -13,7 +24,11 @@
       hatEnabled: true,
       clearedStages: [],
       bestScores: {},
-      soundEnabled: true
+      soundEnabled: true,
+      unlockedAchievements: [],
+      claimedAchievements: [],
+      equippedTitle: '',
+      stats: defaultStats()
     };
   }
 
@@ -29,7 +44,11 @@
       hatEnabled: data.hatEnabled,
       clearedStages: data.clearedStages.slice(),
       bestScores: Object.assign({}, data.bestScores),
-      soundEnabled: data.soundEnabled
+      soundEnabled: data.soundEnabled,
+      unlockedAchievements: data.unlockedAchievements.slice(),
+      claimedAchievements: data.claimedAchievements.slice(),
+      equippedTitle: data.equippedTitle,
+      stats: Object.assign({}, data.stats)
     };
   }
 
@@ -74,6 +93,29 @@
     }
 
     base.soundEnabled = typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true;
+
+    if (Array.isArray(raw.unlockedAchievements)) {
+      base.unlockedAchievements = Array.from(new Set(raw.unlockedAchievements.filter(function (id) {
+        return !YG.ACHIEVEMENT_MAP || Boolean(YG.ACHIEVEMENT_MAP[id]);
+      })));
+    }
+    if (Array.isArray(raw.claimedAchievements)) {
+      base.claimedAchievements = Array.from(new Set(raw.claimedAchievements.filter(function (id) {
+        return base.unlockedAchievements.indexOf(id) !== -1;
+      })));
+    }
+    if (typeof raw.equippedTitle === 'string' && base.unlockedAchievements.indexOf(raw.equippedTitle) !== -1) {
+      base.equippedTitle = raw.equippedTitle;
+    }
+    if (raw.stats && typeof raw.stats === 'object') {
+      var st = defaultStats();
+      Object.keys(st).forEach(function (k) {
+        if (typeof raw.stats[k] === 'number' && raw.stats[k] >= 0) {
+          st[k] = Math.floor(raw.stats[k]);
+        }
+      });
+      base.stats = st;
+    }
     return base;
   }
 
@@ -245,6 +287,116 @@
       this.save();
       notify('reset');
       return cloneState();
+    },
+
+    incrementStat: function (key, delta) {
+      if (!data.stats || typeof data.stats[key] !== 'number') return 0;
+      data.stats[key] += Math.max(0, Math.floor(delta || 1));
+      this.save();
+      notify('stats');
+      return data.stats[key];
+    },
+
+    recordMaxStat: function (key, val) {
+      if (!data.stats || typeof data.stats[key] !== 'number') return 0;
+      var num = Math.max(0, Math.floor(val || 0));
+      if (num > data.stats[key]) {
+        data.stats[key] = num;
+        this.save();
+        notify('stats');
+      }
+      return data.stats[key];
+    },
+
+    unlockAchievement: function (id) {
+      var ach = YG.getAchievement ? YG.getAchievement(id) : null;
+      if (!ach) return null;
+      if (data.unlockedAchievements.indexOf(id) !== -1) return null;
+      data.unlockedAchievements.push(id);
+      this.save();
+      notify('achievement_unlock');
+      return ach;
+    },
+
+    claimAchievement: function (id) {
+      var ach = YG.getAchievement ? YG.getAchievement(id) : null;
+      if (!ach) return { ok: false, reason: 'invalid' };
+      if (data.unlockedAchievements.indexOf(id) === -1) return { ok: false, reason: 'locked' };
+      if (data.claimedAchievements.indexOf(id) !== -1) return { ok: false, reason: 'claimed' };
+      data.claimedAchievements.push(id);
+      if (ach.rewardType === 'bayinqiao') {
+        data.bayinqiao += ach.rewardAmount;
+      } else {
+        data.niaoniao += ach.rewardAmount;
+      }
+      this.save();
+      notify('achievement_claim');
+      return { ok: true, achievement: ach };
+    },
+
+    equipTitle: function (id) {
+      if (!id || data.equippedTitle === id) {
+        data.equippedTitle = '';
+      } else if (data.unlockedAchievements.indexOf(id) !== -1) {
+        data.equippedTitle = id;
+      } else {
+        return false;
+      }
+      this.save();
+      notify('title');
+      return true;
+    },
+
+    recordRushResult: function (defeatedCount, totalStages, score, cleared, rewardMult) {
+      var prevRushClears = data.stats.rushClears || 0;
+      if (defeatedCount > (data.stats.bestRushStage || 0)) {
+        data.stats.bestRushStage = defeatedCount;
+      }
+      if (cleared) {
+        data.stats.rushClears = prevRushClears + 1;
+      }
+      var mult = typeof rewardMult === 'number' && rewardMult >= 1 ? rewardMult : 1;
+      var base = cleared ? 18 + (prevRushClears === 0 ? 6 : 0) : defeatedCount * 3;
+      var reward = Math.round(base * mult);
+      if (score > (data.bestScores.rush || 0)) {
+        data.bestScores.rush = score;
+      }
+      data.niaoniao += reward;
+      this.save();
+      notify('rush_finish');
+      return {
+        reward: reward,
+        cleared: Boolean(cleared),
+        defeatedCount: defeatedCount,
+        totalStages: totalStages,
+        rewardMult: mult,
+        totalNiaoniao: data.niaoniao
+      };
+    },
+
+    recordEndlessResult: function (maxStreak, totalDefenses, score) {
+      if (maxStreak > (data.stats.bestEndlessStreak || 0)) {
+        data.stats.bestEndlessStreak = maxStreak;
+      }
+      if (totalDefenses > (data.stats.bestEndlessDefenses || 0)) {
+        data.stats.bestEndlessDefenses = totalDefenses;
+      }
+      if (score > (data.bestScores.endless || 0)) {
+        data.bestScores.endless = score;
+      }
+      var reward = totalDefenses >= 4 ? Math.max(1, Math.floor(totalDefenses / 4)) : 0;
+      if (reward > 0) {
+        data.niaoniao += reward;
+      }
+      this.save();
+      notify('endless_finish');
+      return {
+        reward: reward,
+        maxStreak: maxStreak,
+        totalDefenses: totalDefenses,
+        score: score,
+        totalNiaoniao: data.niaoniao
+      };
     }
   };
 

@@ -4,15 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>燕雲十六聲・一念卸勢｜國風 Q 版互動小遊戲</title>
-  <link rel="stylesheet" href="css/style.css?v=20261130f">
+  <meta name="description" content="免下載純網頁國風 Q 版武俠互動小遊戲！支援江湖試煉、車輪連戰、無盡連破、木樁毫秒特訓、和鳴合竅、10 套純向量霓裳紙娃娃與成就稱號系統。">
+  <meta name="theme-color" content="#f4efe4">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:title" content="燕雲十六聲・一念卸勢｜國風 Q 版互動小遊戲">
+  <meta property="og:description" content="免下載打開即玩！紅卸金閃彈反、車輪連戰肉鴿秘技、無盡百刃修羅、木樁毫秒特訓、十套霓裳紙娃娃換裝。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://2fwebhub.github.io/yanyun-xieshi/">
+  <meta property="og:image" content="https://2fwebhub.github.io/yanyun-xieshi/assets/og-banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="燕雲十六聲・一念卸勢｜國風 Q 版互動小遊戲">
+  <meta name="twitter:description" content="純網頁國風 Q 版武俠彈反小遊戲：江湖試煉、車輪連戰、無盡連破、木樁特訓與霓裳衣櫥。">
+  <meta name="twitter:image" content="https://2fwebhub.github.io/yanyun-xieshi/assets/og-banner.png">
+  <link rel="stylesheet" href="css/style.css?v=20261130j">
   <script defer src="js/outfits.js?v=20261130i"></script>
-  <script defer src="js/state.js?v=20261130b"></script>
+  <script defer src="js/modes.js?v=20261130j"></script>
+  <script defer src="js/state.js?v=20261130j"></script>
   <script defer src="js/audio.js?v=20261130f"></script>
   <script defer src="js/character.js?v=20261130b"></script>
   <script defer src="js/enemy.js?v=20261130e"></script>
   <script defer src="js/fx.js?v=20261130g"></script>
-  <script defer src="js/game.js?v=20261130i"></script>
-  <script defer src="js/ui.js?v=20261130f"></script>
+  <script defer src="js/game.js?v=20261130j"></script>
+  <script defer src="js/ui.js?v=20261130j"></script>
   <script defer src="js/main.js?v=20261130b"></script>
 </head>
 <body>
@@ -49,6 +64,10 @@
           <span class="tab-label">霓裳衣櫥</span>
           <span class="nav-dot" id="nav-wardrobe-dot" hidden></span>
         </button>
+        <button class="nav-tab" data-tab="achievements" type="button">
+          <span class="tab-label">風華成就</span>
+          <span class="nav-dot" id="nav-achieve-dot" hidden></span>
+        </button>
       </nav>
 
       <div class="hud-currencies">
@@ -72,11 +91,21 @@
     <main class="main-content">
       <!-- TAB 1: 江湖試煉 (Battle) -->
       <section class="tab-panel is-active" id="tab-battle" aria-labelledby="tab-battle">
+        <div class="mode-bar" id="mode-bar" role="tablist" aria-label="對戰模式切換">
+          <button type="button" class="mode-pill is-active" data-mode="classic">⚔️ 經典闖關</button>
+          <button type="button" class="mode-pill" data-mode="rush">🔥 車輪連戰</button>
+          <button type="button" class="mode-pill" data-mode="endless">⚡ 無盡連破</button>
+          <button type="button" class="mode-pill" data-mode="practice">🎯 木樁特訓</button>
+        </div>
+
+        <div class="practice-bar" id="practice-drill-bar" hidden></div>
+
         <div class="stage-bar" id="stage-selector"></div>
 
         <div class="combat-hud">
           <div class="hud-side hud-player">
             <div class="hud-name-row">
+              <span class="player-title-badge" id="battle-player-title" hidden></span>
               <span class="hud-actor-name" id="battle-player-outfit-name">少東家・清河初行</span>
               <span class="combo-badge" id="hud-combo" hidden>0 連破</span>
             </div>
@@ -190,7 +219,13 @@
           <!-- VFX Canvas -->
           <canvas class="fx-canvas" id="battle-fx-canvas"></canvas>
 
-          <!-- Overlay Cards (Intro / Victory / Defeat) -->
+          <!-- Practice Live Millisecond Readout & Exit -->
+          <div class="practice-timing-hud" id="practice-timing-hud" hidden>
+            <span id="practice-timing-text">待敵出招・即時顯示毫秒誤差</span>
+            <button class="btn-chip" id="practice-stop-btn" type="button">結束特訓</button>
+          </div>
+
+          <!-- Overlay Cards (Intro / Rush Buff / Victory / Defeat) -->
           <div class="arena-overlay is-visible" id="battle-overlay">
             <div class="overlay-card" id="overlay-idle">
               <div class="overlay-badge" id="overlay-stage-badge">清河竹林</div>
@@ -199,7 +234,7 @@
               <div class="how-to-play">
                 <span>普通／紅光用 <strong>卸勢</strong>（<kbd>Space</kbd> / <kbd>J</kbd>）｜金光霸體必按 <strong>閃避</strong>（<kbd>Shift</kbd> / <kbd>K</kbd>）</span>
               </div>
-              <div class="modifier-panel">
+              <div class="modifier-panel" id="modifier-panel">
                 <div class="modifier-header">
                   <span>浴血挑戰詞條（可複選）</span>
                   <strong class="modifier-mult" id="modifier-mult-badge">獎勵倍率：×1.0</strong>
@@ -213,13 +248,20 @@
               <button class="btn-primary btn-seal-cta" id="start-battle-btn" type="button">拔劍迎敵</button>
             </div>
 
+            <div class="overlay-card is-wide" id="overlay-rush-buff" hidden>
+              <div class="overlay-badge" id="rush-buff-progress">連戰進度 1 / 4</div>
+              <h2 class="overlay-title">破關奇遇・擇一秘技</h2>
+              <p class="overlay-desc" id="rush-buff-desc">從下列三道江湖心法中挑選一道，迎戰下一位強敵！</p>
+              <div class="rush-buff-grid" id="rush-buff-grid"></div>
+            </div>
+
             <div class="overlay-card" id="overlay-victory" hidden>
               <div class="grade-seal" id="victory-grade">甲</div>
-              <h2 class="overlay-title">一念破勢・勝出！</h2>
+              <h2 class="overlay-title" id="victory-title">一念破勢・勝出！</h2>
               <div class="victory-stats">
-                <div class="stat-box"><span>戰意積分</span><strong id="vic-score">0</strong></div>
-                <div class="stat-box"><span>最高連破</span><strong id="vic-combo">0</strong></div>
-                <div class="stat-box"><span>完美卸勢</span><strong id="vic-perfect">0</strong></div>
+                <div class="stat-box"><span id="vic-score-label">戰意積分</span><strong id="vic-score">0</strong></div>
+                <div class="stat-box"><span id="vic-combo-label">最高連破</span><strong id="vic-combo">0</strong></div>
+                <div class="stat-box"><span id="vic-perfect-label">完美卸勢</span><strong id="vic-perfect">0</strong></div>
               </div>
               <div class="reward-banner">
                 <span>獲得獎勵：</span>
@@ -236,7 +278,7 @@
             <div class="overlay-card" id="overlay-defeat" hidden>
               <div class="overlay-badge is-danger">氣血耗盡</div>
               <h2 class="overlay-title">惜敗收劍</h2>
-              <p class="overlay-desc">刀劍無眼，抓準預警圈縮至中心的一瞬出劍卸勢即可破敵。</p>
+              <p class="overlay-desc" id="defeat-desc">刀劍無眼，抓準預警圈縮至中心的一瞬出劍卸勢即可破敵。</p>
               <div class="overlay-actions">
                 <button class="btn-primary" id="retry-defeat-btn" type="button">重整旗鼓</button>
               </div>
@@ -386,6 +428,38 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 4: 風華成就 (Achievements & Titles) -->
+      <section class="tab-panel" id="tab-achievements" aria-labelledby="tab-achievements" hidden>
+        <div class="achievements-summary">
+          <div class="ach-stat-card">
+            <span>已達成成就</span>
+            <strong id="ach-count-val">0 / 12</strong>
+          </div>
+          <div class="ach-stat-card">
+            <span>目前佩戴稱號</span>
+            <strong id="ach-equipped-title">未佩戴</strong>
+          </div>
+          <div class="ach-stat-card">
+            <span>車輪連戰最佳</span>
+            <strong id="ach-rush-best">未出征</strong>
+          </div>
+          <div class="ach-stat-card">
+            <span>無盡最高紀錄</span>
+            <strong id="ach-endless-best">0 破 / 0 連</strong>
+          </div>
+        </div>
+
+        <div class="achievements-panel">
+          <div class="catalog-header">
+            <div>
+              <h2 class="section-heading">江湖名錄・風華成就</h2>
+              <p class="section-copy">達成試煉里程碑即可領取額外「裊裊之音」或「八音竅」，並將專屬武俠稱號佩戴於戰場姓名旁。</p>
+            </div>
+          </div>
+          <div class="achievements-grid" id="achievements-grid"></div>
+        </div>
+      </section>
     </main>
 
     <!-- Game Introduction Section -->
@@ -409,9 +483,9 @@
         </article>
 
         <article class="intro-card">
-          <h3>🔥 江湖試煉 × 浴血挑戰詞條</h3>
+          <h3>🔥 四大對戰模式 × 浴血詞條</h3>
           <p>
-            依序挑戰清河竹林、開封瓦肆（微醺干擾）、江南煙雨（畫舫變拍連踢）與河西玉門（沙暴狂暴）。開戰前可複選「無環心眼／嚴苛判定／絕境一血」，最高疊加 <strong>×4.2 倍</strong> 裊裊之音獎勵。
+            除經典挑戰清河、開封、江南與河西四大區域外，新增 <strong>車輪連戰（三選一肉鴿秘技）</strong>、<strong>無盡連破（百刃加速生存）</strong> 與 <strong>木樁特訓（即時毫秒誤差）</strong>，詞條倍率最高仍可疊至 <strong>×4.2 倍</strong>。
           </p>
         </article>
 

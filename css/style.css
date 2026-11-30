@@ -114,11 +114,12 @@ body {
   background: transparent;
   color: var(--ink-mid);
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  padding: 8px 16px;
+  padding: 8px 13px;
   border-radius: 8px;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
@@ -2004,6 +2005,270 @@ body {
   color: var(--ink-mid);
 }
 
+/* ================= Modes, Rush Buffs, Practice & Achievements ================= */
+.mode-bar,
+.practice-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mode-bar[hidden],
+.practice-bar[hidden],
+.stage-bar[hidden],
+.practice-timing-hud[hidden],
+.player-title-badge[hidden] {
+  display: none;
+}
+
+.mode-pill,
+.drill-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-ink);
+  background: var(--bg-card);
+  color: var(--ink-mid);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.mode-pill:hover,
+.drill-chip:hover {
+  border-color: var(--jade-light);
+  color: var(--ink-dark);
+}
+
+.mode-pill.is-active {
+  background: var(--jade);
+  color: #fcf7ed;
+  border-color: var(--jade);
+  box-shadow: 0 3px 10px rgba(46, 74, 82, 0.2);
+}
+
+.drill-chip {
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.drill-chip.is-active {
+  background: rgba(201, 55, 44, 0.12);
+  border-color: var(--vermilion);
+  color: var(--vermilion-dark);
+}
+
+.player-title-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9e6510;
+  background: rgba(245, 194, 66, 0.22);
+  border: 1px solid rgba(201, 142, 39, 0.45);
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.practice-timing-hud {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(252, 247, 237, 0.92);
+  border: 1.5px solid var(--border-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-dark);
+  box-shadow: 0 4px 12px rgba(38, 33, 30, 0.14);
+  white-space: nowrap;
+}
+
+.overlay-card.is-wide {
+  max-width: 640px;
+}
+
+.rush-buff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.rush-buff-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-ink);
+  background: #faf6ed;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.rush-buff-card:hover {
+  border-color: var(--jade);
+  background: #eef5f4;
+  transform: translateY(-2px);
+}
+
+.rush-buff-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(46, 74, 82, 0.12);
+  color: var(--jade);
+}
+
+.rush-buff-name {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink-dark);
+}
+
+.rush-buff-copy {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-mid);
+}
+
+.achievements-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ach-stat-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ach-stat-card span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.ach-stat-card strong {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  color: var(--jade);
+}
+
+.achievements-panel {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.achievement-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-ink);
+  background: #f5f0e4;
+  opacity: 0.78;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.16s ease;
+}
+
+.achievement-card.is-unlocked {
+  background: #fcfaf4;
+  opacity: 1;
+  border-color: rgba(46, 74, 82, 0.35);
+}
+
+.achievement-card.is-equipped {
+  border-color: #d98218;
+  background: linear-gradient(135deg, #fffaf0, #f4f7f6);
+  box-shadow: 0 4px 12px rgba(217, 130, 24, 0.16);
+}
+
+.ach-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ach-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink-dark);
+}
+
+.ach-title-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9e6510;
+}
+
+.ach-reward-pill {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 194, 66, 0.22);
+  color: #8f5b0b;
+}
+
+.ach-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-mid);
+}
+
+.ach-actions {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ach-status-pill.is-locked {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(38, 33, 30, 0.08);
+  color: var(--ink-soft);
+}
+
+.btn-ach-claim {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
 /* ================= Responsive ================= */
 @media (max-width: 860px) {
   .ritual-layout {
@@ -2266,8 +2531,8 @@ body {
 
   .nav-tab {
     flex: 1;
-    padding: 5px 8px;
-    font-size: 13px;
+    padding: 5px 4px;
+    font-size: 11.5px;
   }
 
   .hud-currencies {
@@ -2287,6 +2552,20 @@ body {
 
   .main-content {
     margin-top: 8px;
+  }
+
+  .mode-bar,
+  .practice-bar {
+    gap: 5px;
+    margin-bottom: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .mode-pill,
+  .drill-chip {
+    padding: 4px 10px;
+    font-size: 11.5px;
   }
 
   .stage-bar {
@@ -2339,7 +2618,21 @@ body {
   }
 
   .battle-arena {
-    height: clamp(295px, calc(100svh - 335px), 375px);
+    height: clamp(275px, calc(100svh - 365px), 345px);
+  }
+
+  .rush-buff-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .achievements-summary {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .achievements-grid {
+    grid-template-columns: 1fr;
   }
 
   .fighter-slot {
@@ -2461,7 +2754,7 @@ body {
   }
 
   .brand-title {
-    font-size: 14px;
+    font-size: 13px;
     white-space: nowrap;
   }
 
@@ -2472,13 +2765,13 @@ body {
   .main-nav {
     width: auto;
     padding: 3px;
-    gap: 4px;
+    gap: 3px;
   }
 
   .nav-tab {
     flex: 0 0 auto;
-    padding: 4px 9px;
-    font-size: 12.5px;
+    padding: 4px 7px;
+    font-size: 11.5px;
   }
 
   .hud-currencies {
@@ -2503,6 +2796,20 @@ body {
 
   .main-content {
     margin-top: 4px;
+  }
+
+  .mode-bar,
+  .practice-bar {
+    gap: 4px;
+    margin-bottom: 3px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .mode-pill,
+  .drill-chip {
+    padding: 2px 8px;
+    font-size: 11px;
   }
 
   .stage-bar {
@@ -2560,7 +2867,7 @@ body {
   }
 
   .battle-arena {
-    height: clamp(160px, calc(100svh - 196px), 214px);
+    height: clamp(148px, calc(100svh - 216px), 190px);
   }
 
   .fighter-slot {

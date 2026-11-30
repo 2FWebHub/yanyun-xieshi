@@ -8,7 +8,17 @@
     this.callbacks = callbacks || {};
 
     this.stage = YG.getStage('stage1');
-    this.state = 'idle'; // 'idle' | 'intro' | 'fighting' | 'execute_ready' | 'executing' | 'victory' | 'defeat'
+    this.mode = 'classic'; // 'classic' | 'rush' | 'endless' | 'practice'
+    this.practiceDrill = 'mixed';
+    this.rushStages = [];
+    this.rushIndex = 0;
+    this.rushBuffs = [];
+    this.rushPerfectCountSinceHeal = 0;
+    this.endlessStages = [];
+    this.endlessStageIdx = 0;
+    this.endlessDefenses = 0;
+    this.practiceStats = { attempts: 0, totalAbsMs: 0, lastDelta: null, lastLabel: '' };
+    this.state = 'idle'; // 'idle' | 'intro' | 'fighting' | 'execute_ready' | 'clash' | 'executing' | 'rush_buff' | 'victory' | 'defeat'
     this.modifiers = {
       noRing: false,
       strict: false,
@@ -75,6 +85,15 @@
 
   CombatGame.prototype.getActiveTags = function () {
     var tags = [];
+    if (this.mode === 'rush') {
+      tags.push({ text: '連戰 ' + (this.rushIndex + 1) + '/' + Math.max(1, this.rushStages.length), cls: 'is-mod' });
+    } else if (this.mode === 'endless') {
+      var spd = Math.min(1.65, 1 + Math.floor(this.endlessDefenses / 5) * 0.06);
+      tags.push({ text: '無盡 ' + this.endlessDefenses + '破・×' + spd.toFixed(2), cls: 'is-warn' });
+    } else if (this.mode === 'practice') {
+      var dr = YG.getPracticeDrill ? YG.getPracticeDrill(this.practiceDrill) : null;
+      tags.push({ text: '特訓・' + (dr ? dr.name : '綜合'), cls: 'is-mod' });
+    }
     if (this.phase === 2) {
       var phase2Label =
         this.stage && this.stage.id === 'stage_jiangnan'
@@ -84,12 +103,55 @@
             : '二階段・狂暴';
       tags.push({ text: phase2Label, cls: 'is-danger' });
     }
-    if (this.counterBoost) tags.push({ text: '蓄勢增傷', cls: 'is-mod' });
+    if (this.counterBoost) {
+      tags.push({ text: this.hasRushBuff('counter_amp') ? '蓄勢雷霆×1.85' : '蓄勢增傷', cls: 'is-mod' });
+    }
     if (this.drunkMs > 0) tags.push({ text: '微醺晃動', cls: 'is-warn' });
     if (this.modifiers.noRing) tags.push({ text: '無環心眼', cls: 'is-mod' });
     if (this.modifiers.strict) tags.push({ text: '嚴苛判定', cls: 'is-mod' });
     if (this.modifiers.oneHp) tags.push({ text: '絕境一血', cls: 'is-danger' });
     return tags;
+  };
+
+  CombatGame.prototype.hasRushBuff = function (id) {
+    return this.mode === 'rush' && this.rushBuffs.indexOf(id) !== -1;
+  };
+
+  CombatGame.prototype.emitCombatEvent = function (eventName, payload) {
+    if (this.callbacks.onCombatEvent) {
+      this.callbacks.onCombatEvent(eventName, payload || {});
+    }
+  };
+
+  CombatGame.prototype.getAvailableStageIds = function () {
+    var list = ['stage1', 'stage2', 'stage_jiangnan', 'stage3'];
+    if (YG.State && YG.State.isOutfitUnlocked('tiansheng')) {
+      list.push('stage4');
+    }
+    return list;
+  };
+
+  CombatGame.prototype.setMode = function (mode) {
+    var nextMode = (mode === 'rush' || mode === 'endless' || mode === 'practice') ? mode : 'classic';
+    this.mode = nextMode;
+    this.rushBuffs = [];
+    this.rushIndex = 0;
+    this.endlessDefenses = 0;
+    this.practiceStats = { attempts: 0, totalAbsMs: 0, lastDelta: null, lastLabel: '' };
+    var targetStage = this.stage ? this.stage.id : 'stage1';
+    if (nextMode === 'rush' || nextMode === 'endless') {
+      targetStage = 'stage1';
+    } else if (nextMode === 'practice' && YG.getPracticeDrill) {
+      targetStage = YG.getPracticeDrill(this.practiceDrill).stageId;
+    }
+    this.setStage(targetStage);
+  };
+
+  CombatGame.prototype.setPracticeDrill = function (drillId) {
+    this.practiceDrill = drillId || 'mixed';
+    if (this.mode === 'practice' && YG.getPracticeDrill) {
+      this.setStage(YG.getPracticeDrill(this.practiceDrill).stageId);
+    }
   };
 
   CombatGame.prototype.clearTimers = function () {
@@ -123,12 +185,19 @@
     }
   };
 
+  CombatGame.prototype.getSpeedMultiplier = function () {
+    if (this.mode === 'endless') {
+      return Math.min(1.65, 1 + Math.floor(this.endlessDefenses / 5) * 0.06);
+    }
+    return (this.phase === 2 && this.stage.phase2SpeedMult) ? this.stage.phase2SpeedMult : 1;
+  };
+
   CombatGame.prototype.setStage = function (stageId) {
     this.stop();
     this.stage = YG.getStage(stageId);
     this.phase = 1;
-    this.postureMax = this.stage.postureMax;
-    this.maxHp = this.modifiers.oneHp ? 1 : 5;
+    this.postureMax = this.mode === 'endless' ? 8 : this.mode === 'practice' ? 9999 : this.stage.postureMax;
+    this.maxHp = this.modifiers.oneHp ? 1 : (this.mode === 'endless' ? 3 : 5);
     this.hp = this.maxHp;
     this.posture = 0;
     this.combo = 0;
@@ -155,10 +224,30 @@
       this.rafId = 0;
     }
 
+    if (this.mode === 'rush') {
+      this.rushStages = this.getAvailableStageIds();
+      this.rushIndex = 0;
+      this.rushBuffs = [];
+      this.rushPerfectCountSinceHeal = 0;
+      this.stage = YG.getStage(this.rushStages[0]);
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    } else if (this.mode === 'endless') {
+      this.endlessStages = this.getAvailableStageIds();
+      this.endlessStageIdx = 0;
+      this.endlessDefenses = 0;
+      this.stage = YG.getStage(this.endlessStages[0]);
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    } else if (this.mode === 'practice' && YG.getPracticeDrill) {
+      var drill = YG.getPracticeDrill(this.practiceDrill);
+      this.stage = YG.getStage(drill.stageId);
+      this.practiceStats = { attempts: 0, totalAbsMs: 0, lastDelta: null, lastLabel: '' };
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    }
+
     this.clearDebuffs();
     this.phase = 1;
-    this.postureMax = this.stage.postureMax;
-    this.maxHp = this.modifiers.oneHp ? 1 : 5;
+    this.postureMax = this.mode === 'endless' ? 8 : this.mode === 'practice' ? 9999 : this.stage.postureMax;
+    this.maxHp = this.modifiers.oneHp ? 1 : (this.mode === 'endless' ? 3 : 5);
     this.hp = this.maxHp;
     this.posture = 0;
     this.combo = 0;
@@ -183,7 +272,23 @@
     if (this.refs.fx) {
       this.refs.fx.setRainMode(this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
       this.refs.fx.setTelegraph(null);
-      this.refs.fx.spawnPopup(this.stage.name, '接招・紅卸金閃', '#2e4a52');
+      var introTitle =
+        this.mode === 'rush'
+          ? '車輪連戰・第一陣'
+          : this.mode === 'endless'
+            ? '無盡連破・百刃修羅'
+            : this.mode === 'practice'
+              ? '木樁特訓・' + (YG.getPracticeDrill ? YG.getPracticeDrill(this.practiceDrill).name : '綜合')
+              : this.stage.name;
+      var introSub =
+        this.mode === 'rush'
+          ? this.stage.name + '・' + this.stage.bossName
+          : this.mode === 'endless'
+            ? '連防升級・極限生存'
+            : this.mode === 'practice'
+              ? '不死身演練・毫秒回饋'
+              : '接招・紅卸金閃';
+      this.refs.fx.spawnPopup(introTitle, introSub, '#2e4a52');
     }
     YG.setBossState(this.refs.bossEl, 'idle');
     YG.setChibiState(this.refs.heroineEl, 'idle');
@@ -209,7 +314,7 @@
     this.activeAttack = null;
     this.clearDebuffs();
     if (this.refs.fx) this.refs.fx.setTelegraph(null);
-    if (this.state === 'intro' || this.state === 'fighting' || this.state === 'execute_ready' || this.state === 'clash' || this.state === 'executing') {
+    if (this.state === 'intro' || this.state === 'fighting' || this.state === 'execute_ready' || this.state === 'clash' || this.state === 'executing' || this.state === 'rush_buff') {
       this.state = 'idle';
       this.emitStateChange();
     }
@@ -231,7 +336,12 @@
   };
 
   CombatGame.prototype.pickNextPattern = function () {
-    var list = (this.phase === 2 && this.stage.phase2Patterns) ? this.stage.phase2Patterns : this.stage.patterns;
+    var list;
+    if (this.mode === 'practice' && YG.getPracticeDrill) {
+      list = YG.getPracticeDrill(this.practiceDrill).patterns;
+    } else {
+      list = (this.phase === 2 && this.stage.phase2Patterns) ? this.stage.phase2Patterns : this.stage.patterns;
+    }
     var idx = Math.floor(Math.random() * list.length);
     if (list.length > 1 && idx === this.lastPatternIdx) {
       idx = (idx + 1) % list.length;
@@ -249,7 +359,11 @@
       this.pickNextPattern();
     }
     var next = this.attackQueue.shift();
-    var speedMult = (this.phase === 2 && this.stage.phase2SpeedMult) ? this.stage.phase2SpeedMult : 1;
+    if (next.type === 'rescue_drill') {
+      this.startPunishRush('parry_whiff');
+      return;
+    }
+    var speedMult = this.getSpeedMultiplier();
     var windupMs = Math.round(next.windupMs / speedMult);
     var feint = Boolean(next.feint);
     var pauseDur = feint ? Math.round((next.feintPauseMs || 250) / speedMult) : 0;
@@ -347,9 +461,9 @@
       return;
     }
 
-    // Posture decay when passive for > 2.2s
+    // Posture decay when passive for > 2.2s (classic and rush only)
     this.msSinceGoodDefense += dt;
-    var decayRate = this.stage.postureDecayPerSec || 0;
+    var decayRate = (this.mode === 'endless' || this.mode === 'practice') ? 0 : (this.stage.postureDecayPerSec || 0);
     if (decayRate > 0 && this.msSinceGoodDefense > 2200 && this.posture > 0) {
       this.posture = Math.max(0, this.posture - decayRate * (dt / 1000));
       var now = performance.now();
@@ -502,7 +616,7 @@
     var chainGap = this.activeAttack && this.activeAttack.chainGapMs ? this.activeAttack.chainGapMs : 0;
     this.activeAttack = null;
     if (this.refs.fx) this.refs.fx.setTelegraph(null);
-    var speedMult = (this.phase === 2 && this.stage.phase2SpeedMult) ? this.stage.phase2SpeedMult : 1;
+    var speedMult = this.getSpeedMultiplier();
     if (this.attackQueue.length > 0) {
       if (chainGap > 0) {
         this.restTimerMs = Math.round(chainGap / speedMult);
@@ -511,7 +625,11 @@
         this.restTimerMs = Math.round(170 / speedMult);
       }
     } else {
-      var range = this.stage.restBetweenPatternsMs;
+      var range = this.mode === 'practice'
+        ? [520, 760]
+        : this.mode === 'endless'
+          ? [380, 560]
+          : this.stage.restBetweenPatternsMs;
       var baseRest = range[0] + Math.random() * (range[1] - range[0]);
       this.restTimerMs = Math.round(baseRest / speedMult);
     }
@@ -525,7 +643,148 @@
     el.classList.add(heavy ? 'shake-heavy' : 'shake-light');
   };
 
+  CombatGame.prototype.recordPracticeTiming = function (deltaMs, outcomeLabel) {
+    if (this.mode !== 'practice') return '';
+    var rounded = Math.round(deltaMs);
+    this.practiceStats.attempts += 1;
+    this.practiceStats.totalAbsMs += Math.abs(rounded);
+    this.practiceStats.lastDelta = rounded;
+    this.practiceStats.lastLabel = outcomeLabel || '';
+    if (this.callbacks.onPracticeTiming) {
+      this.callbacks.onPracticeTiming(Object.assign({}, this.practiceStats));
+    }
+    if (rounded === 0) return '±0ms 完全同步！';
+    return rounded < 0 ? '偏早 ' + Math.abs(rounded) + 'ms' : '偏晚 +' + rounded + 'ms';
+  };
+
+  CombatGame.prototype.recordRushPerfectProgress = function () {
+    if (this.mode !== 'rush' || !this.hasRushBuff('vampiric_parry')) return;
+    this.rushPerfectCountSinceHeal += 1;
+    if (this.rushPerfectCountSinceHeal >= 5) {
+      this.rushPerfectCountSinceHeal = 0;
+      if (!this.modifiers.oneHp && this.hp < this.maxHp) {
+        this.hp += 1;
+        if (this.refs.fx) {
+          this.refs.fx.spawnPopup('浴血回氣！', '氣血 +1', '#2e7d7b');
+        }
+        this.emitHud();
+      }
+    }
+  };
+
+  CombatGame.prototype.handleEndlessDefense = function () {
+    this.endlessDefenses += 1;
+    this.postureMax = 8;
+    var step = this.endlessDefenses % 8;
+    this.posture = step === 0 ? 8 : step;
+
+    if (step === 0 && this.endlessStages.length > 0) {
+      this.endlessStageIdx = (this.endlessStageIdx + 1) % this.endlessStages.length;
+      this.stage = YG.getStage(this.endlessStages[this.endlessStageIdx]);
+      this.attackQueue = [];
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+      YG.setBossState(this.refs.bossEl, 'idle');
+      if (this.refs.fx) {
+        this.refs.fx.setRainMode(this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
+        this.refs.fx.spawnPhaseTransition();
+        var nextSpd = this.getSpeedMultiplier();
+        this.refs.fx.spawnPopup('幻影換陣！', this.stage.bossName + '（×' + nextSpd.toFixed(2) + '）', '#7c62e3');
+      }
+      YG.AudioFX.playPhase2();
+    }
+    this.emitHud();
+    this.finishCurrentAttack();
+  };
+
+  CombatGame.prototype.getRushBuffOffers = function () {
+    var pool = (YG.RUSH_BUFFS || []).filter(function (b) {
+      return b.repeatable || this.rushBuffs.indexOf(b.id) === -1;
+    }, this);
+    if (pool.length < 3) {
+      pool = (YG.RUSH_BUFFS || []).slice();
+    }
+    var copy = pool.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy.slice(0, 3);
+  };
+
+  CombatGame.prototype.applyRushBuffAndContinue = function (buffId) {
+    if (this.state !== 'rush_buff') return;
+    if (buffId) {
+      this.rushBuffs.push(buffId);
+    }
+    if (buffId === 'heal_up' && !this.modifiers.oneHp) {
+      this.maxHp += 1;
+      this.hp = Math.min(this.maxHp, this.hp + 2);
+    } else if (!this.modifiers.oneHp && this.hp < this.maxHp) {
+      this.hp += 1;
+    }
+
+    this.rushIndex += 1;
+    this.stage = YG.getStage(this.rushStages[this.rushIndex]);
+    this.clearDebuffs();
+    this.phase = 1;
+    this.posture = 0;
+    this.postureMax = this.stage.postureMax;
+    this.activeAttack = null;
+    this.attackQueue = [];
+    this.wasChainedAttack = false;
+    this.restTimerMs = 680;
+    this.lastPatternIdx = -1;
+
+    YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    YG.setBossState(this.refs.bossEl, 'idle');
+    YG.setChibiState(this.refs.heroineEl, 'idle');
+
+    this.state = 'intro';
+    if (this.refs.fx) {
+      this.refs.fx.setRainMode(this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
+      this.refs.fx.setTelegraph(null);
+      this.refs.fx.spawnPopup('第 ' + (this.rushIndex + 1) + ' 陣・' + this.stage.bossName, this.stage.name, '#2e4a52');
+    }
+    this.emitHud();
+    this.emitStateChange();
+
+    var self = this;
+    this.setTimer(function () {
+      if (self.state !== 'intro') return;
+      self.state = 'fighting';
+      self.emitStateChange();
+      self.lastTs = performance.now();
+      self.loop();
+    }, 750);
+  };
+
   CombatGame.prototype.handlePlayerHit = function (customMsg) {
+    if (this.mode === 'practice') {
+      this.combo = 0;
+      this.counterBoost = false;
+      this.missCount += 1;
+      var atkStateP = (this.activeAttack && this.activeAttack.kick) ? this.activeAttack.kick : 'attack';
+      YG.AudioFX.playHurt();
+      YG.setChibiState(this.refs.heroineEl, 'hurt', 320);
+      YG.setBossState(this.refs.bossEl, atkStateP, 320);
+      if (this.callbacks.onPracticeTiming) {
+        this.practiceStats.attempts += 1;
+        this.practiceStats.lastDelta = null;
+        this.practiceStats.lastLabel = customMsg || '未及反應';
+        this.callbacks.onPracticeTiming(Object.assign({}, this.practiceStats));
+      }
+      if (this.refs.fx) {
+        this.refs.fx.spawnHurtEffect();
+        this.refs.fx.spawnPopup(customMsg || '失手受招', '不死木樁演練中', '#c9372c');
+      }
+      this.triggerArenaShake(false);
+      this.emitHud();
+      this.finishCurrentAttack();
+      return;
+    }
+
     this.hp = Math.max(0, this.hp - 1);
     this.combo = 0;
     this.counterBoost = false;
@@ -556,9 +815,10 @@
   };
 
   CombatGame.prototype.getWindows = function () {
+    var extra = this.hasRushBuff('wide_window') ? 18 : 0;
     return {
-      perfectWin: this.modifiers.strict ? 60 : 95,
-      goodWin: this.modifiers.strict ? 120 : 185,
+      perfectWin: (this.modifiers.strict ? 60 : 95) + extra,
+      goodWin: (this.modifiers.strict ? 120 : 185) + extra,
       whiffLockMs: this.modifiers.strict ? 320 : 220
     };
   };
@@ -649,23 +909,38 @@
 
       var boosted = this.counterBoost;
       this.counterBoost = false;
-      var mult = (atk.type === 'red' ? 1.35 : 1.15) * (boosted ? 1.35 : 1);
+      var boostMult = boosted ? (this.hasRushBuff('counter_amp') ? 1.85 : 1.35) : 1;
+      var buffPostureMult = this.hasRushBuff('posture_boost') ? 1.28 : 1;
+      var mult = (atk.type === 'red' ? 1.35 : 1.15) * boostMult * buffPostureMult;
       this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * mult);
       this.score += Math.round((150 + this.combo * 25) * (atk.type === 'normal' ? 1 : 1.35) * (boosted ? 1.2 : 1));
+      if (boosted) {
+        this.emitCombatEvent('boosted_parry', { stageId: this.stage.id });
+      }
+      var perfTiming = this.recordPracticeTiming(delta, '完美卸勢');
 
       YG.AudioFX.playParry('perfect');
       YG.setChibiState(this.refs.heroineEl, 'slash', 320);
       YG.setBossState(this.refs.bossEl, 'staggered', 360);
       if (this.refs.fx) {
         this.refs.fx.spawnParryBurst('perfect', outfit);
-        var perfSub = boosted
-          ? (this.combo > 1 ? this.combo + ' 連破・順勢破勢！' : '順勢破勢！')
-          : (this.combo > 1 ? this.combo + ' 連破' : '');
+        var perfSub = perfTiming
+          ? perfTiming
+          : boosted
+            ? (this.combo > 1 ? this.combo + ' 連破・順勢破勢！' : '順勢破勢！')
+            : (this.combo > 1 ? this.combo + ' 連破' : '');
         this.refs.fx.spawnPopup('完美卸勢', perfSub, '#c9881c');
       }
       this.triggerArenaShake(false);
+      this.recordRushPerfectProgress();
       this.emitHud();
-      this.checkPostureBreak();
+      if (this.mode === 'endless') {
+        this.handleEndlessDefense();
+      } else if (this.mode === 'practice') {
+        this.finishCurrentAttack();
+      } else {
+        this.checkPostureBreak();
+      }
     } else if (absDelta <= win.goodWin) {
       atk.resolved = true;
       this.lastSuccessDefenseTs = now;
@@ -677,18 +952,30 @@
 
       var goodBoosted = this.counterBoost;
       this.counterBoost = false;
-      this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 0.78 * (goodBoosted ? 1.35 : 1));
+      var goodBoostMult = goodBoosted ? (this.hasRushBuff('counter_amp') ? 1.85 : 1.35) : 1;
+      var goodBuffMult = this.hasRushBuff('posture_boost') ? 1.28 : 1;
+      this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 0.78 * goodBoostMult * goodBuffMult);
       this.score += 90 + this.combo * 15;
+      if (goodBoosted) {
+        this.emitCombatEvent('boosted_parry', { stageId: this.stage.id });
+      }
+      var goodTiming = this.recordPracticeTiming(delta, '卸勢');
 
       YG.AudioFX.playParry('good');
       YG.setChibiState(this.refs.heroineEl, 'parry', 260);
       YG.setBossState(this.refs.bossEl, 'staggered', 260);
       if (this.refs.fx) {
         this.refs.fx.spawnParryBurst('good', outfit);
-        this.refs.fx.spawnPopup('卸勢', goodBoosted ? '順勢破勢！' : '', '#2e4a52');
+        this.refs.fx.spawnPopup('卸勢', goodTiming || (goodBoosted ? '順勢破勢！' : ''), '#2e4a52');
       }
       this.emitHud();
-      this.checkPostureBreak();
+      if (this.mode === 'endless') {
+        this.handleEndlessDefense();
+      } else if (this.mode === 'practice') {
+        this.finishCurrentAttack();
+      } else {
+        this.checkPostureBreak();
+      }
     } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
       this.startPunishRush('parry_whiff');
     } else {
@@ -728,16 +1015,34 @@
         this.punishMode = 'none';
         this.lastSuccessDefenseTs = now;
         this.hitStopMs = 55;
-        this.combo = 0; // survival only: resets combo, zero posture gain
+        var hasRescueCounter = this.hasRushBuff('rescue_counter');
+        if (hasRescueCounter) {
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          this.posture = Math.min(this.postureMax, this.posture + this.postureMax * 0.18);
+        } else {
+          this.combo = 0; // survival only: resets combo, zero posture gain
+        }
+        this.emitCombatEvent('rescue_success', { stageId: this.stage.id });
+        var rescueTiming = this.recordPracticeTiming(rescueDelta, '千鈞險避');
+
         YG.AudioFX.playDodge('perfect');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 380);
         YG.setBossState(this.refs.bossEl, 'attack', 320);
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
-          this.refs.fx.spawnPopup('千鈞險避！', '化險為夷・連破歸零', '#1f8f8c');
+          this.refs.fx.spawnPopup(
+            hasRescueCounter ? '險中求勝！' : '千鈞險避！',
+            rescueTiming || (hasRescueCounter ? '連破保留・反破架勢' : '化險為夷・連破歸零'),
+            '#1f8f8c'
+          );
         }
         this.emitHud();
-        this.finishCurrentAttack();
+        if (hasRescueCounter) {
+          this.checkPostureBreak();
+        } else {
+          this.finishCurrentAttack();
+        }
       } else if (rescueDelta < -earlyWin) {
         atk.allowRescueDodge = false;
         this.punishMode = 'doomed';
@@ -780,6 +1085,7 @@
         this.perfectCount += 1;
         this.counterBoost = true;
         this.score += Math.round((190 + this.combo * 30) * 1.3);
+        var goldPerfTiming = this.recordPracticeTiming(delta, '極限閃避');
 
         YG.AudioFX.playDodge('perfect');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 380);
@@ -788,10 +1094,15 @@
         }
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
-          this.refs.fx.spawnPopup('極限閃避！', '下擊卸勢破勢↑', '#1f8f8c');
+          this.refs.fx.spawnPopup('極限閃避！', goldPerfTiming || '下擊卸勢破勢↑', '#1f8f8c');
         }
+        this.recordRushPerfectProgress();
         this.emitHud();
-        this.finishCurrentAttack();
+        if (this.mode === 'endless') {
+          this.handleEndlessDefense();
+        } else {
+          this.finishCurrentAttack();
+        }
       } else if (absDelta <= win.goodWin + 15) {
         atk.resolved = true;
         this.lastSuccessDefenseTs = now;
@@ -801,6 +1112,7 @@
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.goodCount += 1;
         this.score += 110 + this.combo * 15;
+        var goldGoodTiming = this.recordPracticeTiming(delta, '閃身避過');
 
         YG.AudioFX.playDodge('good');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 320);
@@ -809,10 +1121,14 @@
         }
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
-          this.refs.fx.spawnPopup('閃身避過', '', '#2e7d7b');
+          this.refs.fx.spawnPopup('閃身避過', goldGoodTiming, '#2e7d7b');
         }
         this.emitHud();
-        this.finishCurrentAttack();
+        if (this.mode === 'endless') {
+          this.handleEndlessDefense();
+        } else {
+          this.finishCurrentAttack();
+        }
       } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
         this.startPunishRush('dodge_whiff');
       } else {
@@ -833,6 +1149,7 @@
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       this.goodCount += 1;
       this.score += 65 + this.combo * 10;
+      var normDodgeTiming = this.recordPracticeTiming(delta, '身法閃避');
 
       YG.AudioFX.playDodge('good');
       YG.setChibiState(this.refs.heroineEl, 'dodge', 300);
@@ -841,10 +1158,14 @@
       }
       if (this.refs.fx) {
         this.refs.fx.spawnDodgeBurst(outfit);
-        this.refs.fx.spawnPopup('身法閃避', '', '#2e4a52');
+        this.refs.fx.spawnPopup('身法閃避', normDodgeTiming, '#2e4a52');
       }
       this.emitHud();
-      this.finishCurrentAttack();
+      if (this.mode === 'endless') {
+        this.handleEndlessDefense();
+      } else {
+        this.finishCurrentAttack();
+      }
     } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
       this.startPunishRush('dodge_whiff');
     } else {
@@ -972,6 +1293,29 @@
     this.emitHud();
     this.emitStateChange();
 
+    if (this.mode === 'rush' && this.rushIndex < this.rushStages.length - 1) {
+      this.setTimer(function () {
+        self.state = 'rush_buff';
+        self.clearDebuffs();
+        if (self.rafId) {
+          global.cancelAnimationFrame(self.rafId);
+          self.rafId = 0;
+        }
+        YG.AudioFX.playVictory();
+        self.emitStateChange();
+        if (self.callbacks.onRushBuffOffer) {
+          self.callbacks.onRushBuffOffer({
+            options: self.getRushBuffOffers(),
+            defeatedCount: self.rushIndex + 1,
+            totalStages: self.rushStages.length,
+            defeatedStage: self.stage,
+            nextStage: YG.getStage(self.rushStages[self.rushIndex + 1])
+          });
+        }
+      }, 900);
+      return;
+    }
+
     this.setTimer(function () {
       self.finishVictory();
     }, 950);
@@ -995,13 +1339,45 @@
     }
     var grade = this.computeGrade();
     var mult = this.getRewardMultiplier();
-    var rewardInfo = YG.State.recordStageClear(this.stage.id, this.score, grade, mult);
     YG.AudioFX.playVictory();
     YG.setChibiState(this.refs.heroineEl, 'victory', 1800);
     this.emitStateChange();
 
+    if (this.mode === 'rush') {
+      var rushInfo = YG.State.recordRushResult(this.rushStages.length, this.rushStages.length, this.score, true, mult);
+      this.emitCombatEvent('rush_victory', {
+        totalStages: this.rushStages.length,
+        oneHp: this.modifiers.oneHp
+      });
+      if (this.callbacks.onVictory) {
+        this.callbacks.onVictory({
+          mode: 'rush',
+          stage: this.stage,
+          grade: grade,
+          score: this.score,
+          maxCombo: this.maxCombo,
+          perfectCount: this.perfectCount,
+          goodCount: this.goodCount,
+          missCount: this.missCount,
+          hpLeft: this.hp,
+          rewardInfo: rushInfo
+        });
+      }
+      return;
+    }
+
+    var rewardInfo = YG.State.recordStageClear(this.stage.id, this.score, grade, mult);
+    this.emitCombatEvent('stage_victory', {
+      stageId: this.stage.id,
+      hpLeft: this.hp,
+      maxHp: this.maxHp,
+      missCount: this.missCount,
+      oneHp: this.modifiers.oneHp
+    });
+
     if (this.callbacks.onVictory) {
       this.callbacks.onVictory({
+        mode: 'classic',
         stage: this.stage,
         grade: grade,
         score: this.score,
@@ -1018,18 +1394,47 @@
   CombatGame.prototype.finishDefeat = function () {
     this.state = 'defeat';
     this.activeAttack = null;
+    var mult = this.getRewardMultiplier();
     this.clearDebuffs();
     if (this.refs.fx) this.refs.fx.setTelegraph(null);
     if (this.rafId) {
       global.cancelAnimationFrame(this.rafId);
       this.rafId = 0;
     }
+
+    if (this.mode === 'endless') {
+      var endlessInfo = YG.State.recordEndlessResult(this.maxCombo, this.endlessDefenses, this.score);
+      this.emitCombatEvent('endless_finish', {
+        maxCombo: this.maxCombo,
+        totalDefenses: this.endlessDefenses
+      });
+      this.state = 'victory';
+      this.emitStateChange();
+      if (this.callbacks.onEndlessFinish) {
+        this.callbacks.onEndlessFinish({
+          mode: 'endless',
+          score: this.score,
+          maxCombo: this.maxCombo,
+          perfectCount: this.perfectCount,
+          totalDefenses: this.endlessDefenses,
+          rewardInfo: endlessInfo
+        });
+      }
+      return;
+    }
+
+    var rushDefeatReward = this.mode === 'rush'
+      ? YG.State.recordRushResult(this.rushIndex, this.rushStages.length, this.score, false, mult)
+      : null;
+
     this.emitStateChange();
     if (this.callbacks.onDefeat) {
       this.callbacks.onDefeat({
+        mode: this.mode,
         stage: this.stage,
         score: this.score,
-        maxCombo: this.maxCombo
+        maxCombo: this.maxCombo,
+        rewardInfo: rushDefeatReward
       });
     }
   };
