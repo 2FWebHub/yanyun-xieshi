@@ -3,7 +3,7 @@
 
   var YG = (global.YanyunGame = global.YanyunGame || {});
 
-  // 無盡連破戰間心法：kind = timed(固定人數) / charge(一次性) / instant(立即生效)
+  // 無盡連破戰間心法：kind = timed(固定首領人數) / charge(一次性) / instant(立即生效)
   var RUSH_BUFFS = [
     {
       id: 'heal_up',
@@ -15,37 +15,37 @@
       repeatable: true
     },
     {
-      id: 'posture_boost',
-      name: '破軍劍意',
-      tag: '持續 4 人',
-      desc: '接下來 4 次成功防禦內，「一念卸勢」的連破增益額外提升 28%。',
-      kind: 'timed',
-      duration: 4,
+      id: 'iron_shield',
+      name: '護身真氣',
+      tag: '一次性',
+      desc: '抵擋接下來 1 次失誤破防不受傷，並保留當前連破數，用完即消散。',
+      kind: 'charge',
+      duration: 0,
       repeatable: false
     },
     {
-      id: 'counter_amp',
-      name: '蓄勢雷霆',
-      tag: '持續 4 人',
-      desc: '接下來 4 次成功防禦內，金光完美閃避後的「蓄勢增傷」倍率提升至 1.85×。',
+      id: 'slow_flow',
+      name: '止水緩流',
+      tag: '持續 2 位首領',
+      desc: '接下來 2 位首領期間，敵人出招攻速減緩 15%。',
       kind: 'timed',
-      duration: 4,
+      duration: 2,
       repeatable: false
     },
     {
       id: 'wide_window',
       name: '心眼通明',
-      tag: '持續 4 人',
-      desc: '接下來 4 次成功防禦內，完美與普通卸勢、閃避的判定時機視窗各放寬 +18ms。',
+      tag: '持續 2 位首領',
+      desc: '接下來 2 位首領期間，完美與普通卸勢、閃避的判定時機視窗各放寬 +18ms。',
       kind: 'timed',
-      duration: 4,
+      duration: 2,
       repeatable: false
     },
     {
       id: 'rescue_counter',
       name: '險中求勝',
       tag: '一次性',
-      desc: '下一次「千鈞險避」成功時保留當前連破數，用完即消失。',
+      desc: '下一次「千鈞險避」成功時保留當前連破數，用完即消散。',
       kind: 'charge',
       duration: 0,
       repeatable: false
@@ -53,10 +53,10 @@
     {
       id: 'vampiric_parry',
       name: '浴血回氣',
-      tag: '持續 6 人',
-      desc: '接下來 6 次成功防禦內，每累計 5 次「完美卸勢」或「極限閃避」自動回復 1 顆氣血。',
+      tag: '持續 2 位首領',
+      desc: '接下來 2 位首領期間，每累計 3 次「完美卸勢」或「極限閃避」，自動回復 1 顆氣血。',
       kind: 'timed',
-      duration: 6,
+      duration: 2,
       repeatable: false
     }
   ];
@@ -272,7 +272,8 @@
   YG.RUSH_BUFFS = RUSH_BUFFS;
   YG.ENDLESS_CHALLENGES = ENDLESS_CHALLENGES;
   YG.ENDLESS_CHALLENGE_CAP = 3;
-  YG.ENDLESS_MILESTONE_EVERY = 4;
+  YG.ENDLESS_HITS_PER_BOSS = 6;
+  YG.ENDLESS_MILESTONE_BOSSES = 4;
   YG.ENDLESS_MILESTONE_NIAO_CAP = 10;
   YG.getRushBuff = function (id) {
     return RUSH_BUFF_MAP[id] || null;

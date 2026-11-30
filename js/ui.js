@@ -158,7 +158,6 @@
       // Achievements
       achCountVal: document.getElementById('ach-count-val'),
       achEquippedTitle: document.getElementById('ach-equipped-title'),
-      achRushBest: document.getElementById('ach-rush-best'),
       achEndlessBest: document.getElementById('ach-endless-best'),
       achievementsGrid: document.getElementById('achievements-grid'),
 
@@ -761,7 +760,8 @@
       } else if (mode === 'endless') {
         this.dom.overlayStageBadge.textContent = '無盡生存・百刃修羅';
         this.dom.overlayBossTitle.textContent = '無盡連破・極限試煉';
-        this.dom.overlayStageDesc.textContent = '3 顆氣血踏入無盡幻陣！每 8 次防禦輪換強敵且攻速節節攀升；每防禦 4 招可從三道心法擇一（固定人數生效），每 6 招轉化為 1 枚裊裊之音，另有隨機挑戰條件可得額外獎勵！';
+        this.dom.overlayStageDesc.textContent =
+          '3 顆氣血踏入無盡幻陣！每擋 6 招擊退 1 位首領並輪換強敵提速；每擊退 4 位首領發放獎勵並三選一心法（持續型以首領人數計算），每 6 招結算 1 枚裊裊之音，另有隨機挑戰可得額外獎勵！';
         this.dom.startBattleBtn.textContent = '踏入修羅陣';
       } else if (mode === 'practice') {
         var drill = YG.getPracticeDrill ? YG.getPracticeDrill(this.combat.practiceDrill) : null;
@@ -801,9 +801,9 @@
   UIController.prototype.renderRushBuffOffer = function (offerData) {
     if (!this.dom.rushBuffGrid) return;
     var self = this;
-    this.dom.rushBuffProgress.textContent = '無盡里程碑・已防禦 ' + offerData.defeatedCount + ' 招';
+    this.dom.rushBuffProgress.textContent = '無盡里程碑・已擊退 ' + offerData.bossesDefeated + ' 位首領';
     var noteText = offerData.notes && offerData.notes.length ? '（' + offerData.notes.join('、') + '）' : '';
-    this.dom.rushBuffDesc.textContent = '擇一道心法繼續迎戰' + noteText + '：持續型心法以「成功防禦人數」計算，用完即失效。';
+    this.dom.rushBuffDesc.textContent = '擇一道心法繼續迎戰' + noteText + '：持續型心法依「擊退首領人數」計算，一次性心法觸發即消散。';
 
     this.dom.rushBuffGrid.innerHTML = offerData.options.map(function (b) {
       return [
@@ -863,10 +863,10 @@
     var rank = summary.totalDefenses >= 40 ? '神' : summary.totalDefenses >= 25 ? '甲' : summary.totalDefenses >= 12 ? '乙' : '丙';
     this.dom.victoryGrade.textContent = rank;
     if (this.dom.victoryTitle) this.dom.victoryTitle.textContent = '無盡修羅・戰績結算';
-    if (this.dom.vicScoreLabel) this.dom.vicScoreLabel.textContent = '總計破招';
+    if (this.dom.vicScoreLabel) this.dom.vicScoreLabel.textContent = '擊退首領 / 破招';
     if (this.dom.vicComboLabel) this.dom.vicComboLabel.textContent = '最高連破';
     if (this.dom.vicPerfectLabel) this.dom.vicPerfectLabel.textContent = '戰意積分';
-    this.dom.vicScore.textContent = String(summary.totalDefenses);
+    this.dom.vicScore.textContent = (summary.bossesDefeated || 0) + '人 / ' + summary.totalDefenses + '招';
     this.dom.vicCombo.textContent = String(summary.maxCombo);
     this.dom.vicPerfect.textContent = String(summary.score);
 
@@ -1229,14 +1229,6 @@
     if (this.dom.achEquippedTitle) {
       var equippedLabel = snap.equippedTitle && YG.getTitleLabel ? YG.getTitleLabel(snap.equippedTitle) : '';
       this.dom.achEquippedTitle.textContent = equippedLabel ? '【' + equippedLabel + '】' : '未佩戴';
-    }
-    if (this.dom.achRushBest) {
-      this.dom.achRushBest.textContent =
-        stats.rushClears > 0
-          ? '完勝 ' + stats.rushClears + ' 次（最高 ' + stats.bestRushStage + ' 關）'
-          : stats.bestRushStage > 0
-            ? '最高連破 ' + stats.bestRushStage + ' 關'
-            : '未出征';
     }
     if (this.dom.achEndlessBest) {
       this.dom.achEndlessBest.textContent = (stats.bestEndlessDefenses || 0) + ' 破 / ' + (stats.bestEndlessStreak || 0) + ' 連';

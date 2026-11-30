@@ -1483,8 +1483,9 @@ body {
 
 .ritual-slots {
   display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  max-width: 204px;
+  margin: 10px auto 0;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -2147,7 +2148,7 @@ body {
 
 .achievements-summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-bottom: 14px;
 }
@@ -2623,12 +2624,38 @@ body {
 
   .rush-buff-grid {
     grid-template-columns: 1fr;
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .rush-buff-card {
+    padding: 8px 10px;
+    gap: 3px;
+  }
+
+  .rush-buff-name {
+    font-size: 14px;
+  }
+
+  .rush-buff-copy {
+    font-size: 11px;
+    line-height: 1.35;
   }
 
   .achievements-summary {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .ach-stat-card {
+    padding: 8px 8px;
+  }
+
+  .ach-stat-card span {
+    font-size: 10.5px;
+  }
+
+  .ach-stat-card strong {
+    font-size: 13px;
   }
 
   .achievements-grid {
@@ -2932,6 +2959,51 @@ body {
   .btn-seal-cta {
     padding: 5px 18px;
     font-size: 13.5px;
+  }
+
+  .overlay-card.is-wide {
+    max-width: 680px;
+    padding: 5px 10px;
+  }
+
+  .overlay-card.is-wide .overlay-title {
+    font-size: 13px;
+    margin: 1px 0 2px;
+  }
+
+  .overlay-card.is-wide .overlay-desc {
+    display: block;
+    font-size: 9.5px;
+    line-height: 1.2;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rush-buff-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-top: 3px;
+  }
+
+  .rush-buff-card {
+    padding: 4px 7px;
+    gap: 1px;
+  }
+
+  .rush-buff-tag {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+
+  .rush-buff-name {
+    font-size: 12px;
+  }
+
+  .rush-buff-copy {
+    font-size: 9.5px;
+    line-height: 1.25;
   }
 
   .action-dock {
