@@ -158,6 +158,8 @@
     this.telegraph = null;
     this.sandstormActive = false;
     this.sandPhase = 0;
+    this.rainMode = 'off';
+    this.rainPhase = 0;
     this.taixuPhase2 = false;
     this.taixuPhase = 0;
     this.clashState = null;
@@ -202,6 +204,10 @@
 
   StageFX.prototype.setSandstorm = function (active) {
     this.sandstormActive = Boolean(active);
+  };
+
+  StageFX.prototype.setRainMode = function (mode) {
+    this.rainMode = mode || 'off';
   };
 
   StageFX.prototype.setTaixuPhase2 = function (active) {
@@ -613,6 +619,10 @@
       this.sandPhase += 0.09 * step;
     }
 
+    if (this.rainMode !== 'off') {
+      this.rainPhase += 0.08 * step;
+    }
+
     if (this.taixuPhase2) {
       this.taixuPhase += 0.04 * step;
     }
@@ -756,6 +766,43 @@
       ctx.restore();
     }
 
+    // 1.5b Jiangnan Misty Rain & Apricot Petals
+    if (this.rainMode !== 'off') {
+      var isStorm = this.rainMode === 'storm';
+      var streakCount = isStorm ? 34 : 18;
+      var petalCount = isStorm ? 10 : 5;
+      ctx.save();
+      if (isStorm) {
+        ctx.fillStyle = 'rgba(26, 62, 72, 0.14)';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.strokeStyle = isStorm ? 'rgba(130, 202, 206, 0.44)' : 'rgba(90, 146, 152, 0.28)';
+      ctx.lineWidth = isStorm ? 1.5 : 1.1;
+      for (var rn = 0; rn < streakCount; rn++) {
+        var rx = ((rn * 79 - this.rainPhase * (isStorm ? 120 : 55)) % (w + 120));
+        if (rx < -80) rx += w + 120;
+        var ry = ((rn * 47 + this.rainPhase * (isStorm ? 340 : 210)) % (h + 60)) - 30;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - (isStorm ? 16 : 8), ry + (isStorm ? 34 : 22));
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(236, 160, 182, 0.65)';
+      for (var pt = 0; pt < petalCount; pt++) {
+        var px = ((pt * 149 - this.rainPhase * (isStorm ? 72 : 34)) % (w + 40));
+        if (px < -20) px += w + 40;
+        var py = ((pt * 67 + this.rainPhase * (isStorm ? 68 : 38)) % (h + 20)) - 10;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(this.rainPhase * 0.4 + pt);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 3.6, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     // 1.6 Taixu Phase 2 Golden-Eclipse Ripples
     if (this.taixuPhase2) {
       ctx.save();
@@ -818,6 +865,15 @@
           ctx.arc(cx, cy, curR + 9, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
+        } else if (t.tempo === 'slow') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(69, 152, 150, 0.72)';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, curR + 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
 
         // Target sweet-spot ring
@@ -873,6 +929,12 @@
           ctx.font = '700 12px "Noto Serif TC", serif';
           ctx.textAlign = 'center';
           ctx.fillText('鏡', cx, cy - targetR - 12);
+        } else if (t.tempo === 'slow' || t.tempo === 'snap') {
+          ctx.fillStyle = t.tempo === 'slow' ? '#2c7875' : '#b86814';
+          ctx.font = '700 12px "Noto Serif TC", serif';
+          ctx.textAlign = 'center';
+          var tempoChar = t.tempo === 'slow' ? '緩' : (t.chainStep ? '連' : '疾');
+          ctx.fillText(tempoChar, cx, cy - targetR - 12);
         }
       }
       ctx.restore();

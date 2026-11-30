@@ -68,6 +68,93 @@
       ].join('\n');
     }
 
+    if (stageId === 'stage_jiangnan') {
+      // 江南煙雨・柳疏狂 (Handsome Folding-Fan Gentleman & Leg Master)
+      return [
+        '<svg class="boss-svg boss-stage-jiangnan" viewBox="-15 -5 290 330" width="100%" height="100%" aria-label="柳疏狂">',
+        '  <defs>',
+        '    <linearGradient id="' + p + 'robe" x1="0" y1="0" x2="0.4" y2="1">',
+        '      <stop offset="0%" stop-color="#f5f7f6"/>',
+        '      <stop offset="55%" stop-color="#4e8088"/>',
+        '      <stop offset="100%" stop-color="#1e3740"/>',
+        '    </linearGradient>',
+        '    <linearGradient id="' + p + 'skin" x1="0" y1="0" x2="0" y2="1">',
+        '      <stop offset="0%" stop-color="#fde8da"/>',
+        '      <stop offset="100%" stop-color="#efd0be"/>',
+        '    </linearGradient>',
+        '    <linearGradient id="' + p + 'fan" x1="0" y1="0" x2="1" y2="1">',
+        '      <stop offset="0%" stop-color="#fffdf6"/>',
+        '      <stop offset="100%" stop-color="#d7e6df"/>',
+        '    </linearGradient>',
+        '  </defs>',
+        '  <ellipse cx="132" cy="292" rx="48" ry="9" fill="#1b2c32" opacity="0.22"/>',
+        '  <g class="boss-rig">',
+        '    <!-- Back flowing hair & celadon ribbon tails -->',
+        '    <path d="M138,118 C166,134 176,178 168,214 C154,200 144,174 138,146 Z" fill="#1b1c24" stroke="#26211e" stroke-width="1.6"/>',
+        '    <path d="M136,68 C168,78 184,104 190,132" fill="none" stroke="#53a4a0" stroke-width="4" stroke-linecap="round"/>',
+        '    <path d="M134,72 C160,86 172,112 174,142" fill="none" stroke="#a6dbd7" stroke-width="2.4" stroke-linecap="round"/>',
+        '    <!-- Standing back leg -->',
+        '    <g class="boss-stand-leg">',
+        '      <rect x="138" y="242" width="14" height="40" rx="5" fill="#1f282e" stroke="#26211e" stroke-width="1.8"/>',
+        '      <path d="M134,276 L154,276 Q156,286 138,286 Z" fill="#171e24" stroke="#26211e" stroke-width="1.6"/>',
+        '    </g>',
+        '    <!-- Articulated kicking front leg & wind arc -->',
+        '    <g class="boss-kick-leg">',
+        '      <path d="M104,234 L124,234 L122,276 L102,276 Z" fill="#212d34" stroke="#26211e" stroke-width="1.8"/>',
+        '      <path d="M90,276 L122,270 L122,285 Q102,288 88,284 Z" fill="#182128" stroke="#d4b46a" stroke-width="1.5"/>',
+        '      <path class="boss-kick-arc" d="M56,192 Q22,232 48,274 Q36,236 74,206 Z" fill="#b8f5ef" stroke="#47a8a2" stroke-width="1.4" opacity="0"/>',
+        '    </g>',
+        '    <!-- Ivory-celadon flowing scholar robe -->',
+        '    <path d="M94,160 L166,160 L172,246 Q130,256 88,244 Z" fill="url(#' + p + 'robe)" stroke="#26211e" stroke-width="2.1"/>',
+        '    <path d="M104,160 L130,202 L156,160" fill="#fbfcf9" stroke="#26211e" stroke-width="1.6"/>',
+        '    <path d="M112,162 L130,192 L148,162" fill="none" stroke="#d4b46a" stroke-width="1.8"/>',
+        '    <!-- Celadon sash & jade pendant tassel -->',
+        '    <rect x="92" y="198" width="76" height="12" rx="4" fill="#3a7d7c" stroke="#26211e" stroke-width="1.6"/>',
+        '    <circle cx="136" cy="204" r="5.5" fill="#dff8f3" stroke="#d4b46a" stroke-width="1.5"/>',
+        '    <path d="M136,210 L133,240 M139,210 L142,236" stroke="#85cfc8" stroke-width="2" stroke-linecap="round"/>',
+        '    <!-- Head -->',
+        '    <circle cx="130" cy="114" r="37" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="2.1"/>',
+        '    <!-- High topknot & white jade crown -->',
+        '    <path d="M92,108 C92,70 112,64 130,64 C148,64 168,70 168,108 L158,92 Q130,84 102,92 Z" fill="#1b1c24" stroke="#26211e" stroke-width="2"/>',
+        '    <path d="M94,94 L90,126 M166,94 L170,124" stroke="#1b1c24" stroke-width="5" stroke-linecap="round"/>',
+        '    <circle cx="130" cy="59" r="12" fill="#1b1c24" stroke="#26211e" stroke-width="1.8"/>',
+        '    <path d="M117,64 L122,49 L130,54 L138,49 L143,64 Z" fill="#f7fcfb" stroke="#53a4a0" stroke-width="1.6"/>',
+        '    <circle cx="130" cy="57" r="2.8" fill="#d4b46a"/>',
+        '    <!-- Handsome phoenix eyes & composed smirk -->',
+        '    <path d="M101,105 Q111,100 120,106" fill="none" stroke="#26211e" stroke-width="2.4" stroke-linecap="round"/>',
+        '    <path d="M140,106 Q149,100 159,105" fill="none" stroke="#26211e" stroke-width="2.4" stroke-linecap="round"/>',
+        '    <ellipse cx="110" cy="113" rx="4.2" ry="3.2" fill="#1e242b"/>',
+        '    <circle cx="109" cy="112" r="1.4" fill="#ffffff"/>',
+        '    <ellipse cx="150" cy="113" rx="4.2" ry="3.2" fill="#1e242b"/>',
+        '    <circle cx="149" cy="112" r="1.4" fill="#ffffff"/>',
+        '    <path d="M124,132 Q132,135 139,130" fill="none" stroke="#8a5248" stroke-width="2" stroke-linecap="round"/>',
+        '    <!-- Folding Fan Arm (Open/Closed toggled by data-fan) -->',
+        '    <g class="boss-weapon-arm">',
+        '      <path d="M100,170 C80,180 72,196 80,210 L94,206 C90,196 96,184 108,176 Z" fill="#f5f7f6" stroke="#26211e" stroke-width="1.8"/>',
+        '      <circle cx="84" cy="206" r="6.5" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="1.6"/>',
+        '      <!-- Open Folding Fan -->',
+        '      <g class="boss-fan-open" transform="translate(80, 202) rotate(-18)">',
+        '        <path d="M0,0 L-42,-30 A52,52 0 0,1 30,-42 Z" fill="url(#' + p + 'fan)" stroke="#26211e" stroke-width="1.6"/>',
+        '        <path d="M-32,-22 A42,42 0 0,1 22,-32" fill="none" stroke="#d4b46a" stroke-width="2"/>',
+        '        <path d="M-18,-18 Q-6,-32 6,-22 Q12,-28 18,-26" fill="none" stroke="#3a7d7c" stroke-width="2" stroke-linecap="round"/>',
+        '        <line x1="0" y1="0" x2="-28" y2="-20" stroke="#7a5b3e" stroke-width="1.2"/>',
+        '        <line x1="0" y1="0" x2="-14" y2="-28" stroke="#7a5b3e" stroke-width="1.2"/>',
+        '        <line x1="0" y1="0" x2="2" y2="-32" stroke="#7a5b3e" stroke-width="1.2"/>',
+        '        <line x1="0" y1="0" x2="18" y2="-26" stroke="#7a5b3e" stroke-width="1.2"/>',
+        '        <circle cx="0" cy="0" r="3" fill="#d4b46a" stroke="#26211e" stroke-width="1.2"/>',
+        '      </g>',
+        '      <!-- Closed Folding Fan Baton -->',
+        '      <g class="boss-fan-closed" transform="translate(82, 204) rotate(22)">',
+        '        <rect x="-3" y="-56" width="6" height="58" rx="2.5" fill="#2c2420" stroke="#d4b46a" stroke-width="1.4"/>',
+        '        <line x1="0" y1="-50" x2="0" y2="-8" stroke="#fff9e6" stroke-width="1.4"/>',
+        '        <circle cx="0" cy="1" r="3" fill="#d4b46a"/>',
+        '      </g>',
+        '    </g>',
+        '  </g>',
+        '</svg>'
+      ].join('\n');
+    }
+
     if (stageId === 'stage2') {
       // 開封瓦肆・醉刀客
       return [
@@ -242,6 +329,7 @@
     var p = idPrefix || 'boss_';
     container.innerHTML = buildBossSvg(stageId || 'stage1', p);
     container.dataset.stage = stageId || 'stage1';
+    container.dataset.fan = 'open';
     if (!container.dataset.state) {
       container.dataset.state = 'idle';
     }

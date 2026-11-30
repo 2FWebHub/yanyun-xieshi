@@ -244,11 +244,11 @@ body {
 }
 
 .stage-pill {
-  flex: 1 1 200px;
+  flex: 1 1 172px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 9px 10px;
   border-radius: 12px;
   border: 1.5px solid var(--border-ink);
   background: var(--bg-card);
@@ -533,6 +533,24 @@ body {
 
 .battle-arena[data-arena="hexi"] .bg-decor-hexi {
   display: inline;
+}
+
+.battle-arena[data-arena="jiangnan"] {
+  background: linear-gradient(180deg, #e7f0ee 0%, #d4e3df 100%);
+  border-color: rgba(58, 125, 124, 0.55);
+}
+
+.battle-arena[data-arena="jiangnan"] .arena-backdrop rect {
+  opacity: 0.28;
+}
+
+.battle-arena[data-arena="jiangnan"] .bg-decor-jiangnan {
+  display: inline;
+}
+
+.battle-arena.is-rain-phase2 {
+  border-color: #2f7074;
+  box-shadow: 0 0 26px rgba(47, 112, 116, 0.34);
 }
 
 .battle-arena[data-arena="taixu"] {
@@ -823,6 +841,61 @@ body {
 }
 .boss-container[data-state="attack"] .boss-weapon-arm {
   transform: rotate(-55deg);
+}
+
+/* Jiangnan Fan Open/Closed & Leg Master Kicking States */
+.boss-container[data-fan="open"] .boss-fan-closed {
+  display: none;
+}
+.boss-container[data-fan="closed"] .boss-fan-open {
+  display: none;
+}
+
+.boss-container[data-state="idle"] .boss-stage-jiangnan .boss-weapon-arm {
+  animation: fanGentleWave 2.6s ease-in-out infinite;
+}
+
+@keyframes fanGentleWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(10deg) translate(2px, -3px); }
+}
+
+.boss-kick-leg {
+  transform-origin: 114px 234px;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boss-container[data-state="kick-1"] .boss-rig {
+  transform: translateX(-42px) rotate(-9deg);
+}
+.boss-container[data-state="kick-1"] .boss-kick-leg {
+  transform: translate(-18px, -16px) rotate(56deg);
+}
+.boss-container[data-state="kick-1"] .boss-weapon-arm {
+  transform: rotate(22deg) translate(4px, -6px);
+}
+.boss-container[data-state="kick-1"] .boss-kick-arc {
+  opacity: 0.92;
+}
+
+.boss-container[data-state="kick-2"] .boss-rig {
+  transform: translate(-50px, -20px) rotate(-14deg);
+}
+.boss-container[data-state="kick-2"] .boss-kick-leg {
+  transform: translate(-24px, -24px) rotate(72deg);
+}
+.boss-container[data-state="kick-2"] .boss-weapon-arm {
+  transform: rotate(42deg) translate(8px, -12px);
+}
+.boss-container[data-state="kick-2"] .boss-kick-arc {
+  opacity: 1;
+}
+
+.boss-container[data-state="punish-rush"] .boss-stage-jiangnan .boss-kick-leg {
+  transform: translate(-22px, -20px) rotate(64deg);
+}
+.boss-container[data-state="punish-rush"] .boss-stage-jiangnan .boss-kick-arc {
+  opacity: 1;
 }
 
 .boss-container[data-state="punish-rush"] .boss-rig {

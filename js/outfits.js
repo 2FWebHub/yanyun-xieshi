@@ -291,6 +291,71 @@
       restBetweenPatternsMs: [640, 900]
     },
     {
+      id: 'stage_jiangnan',
+      name: '江南煙雨',
+      bossName: '柳疏狂',
+      bossTitle: '煙雨畫舫・折扇公子',
+      difficulty: '雙階變拍',
+      stars: 3,
+      baseReward: 8,
+      firstClearBonus: 4,
+      postureMax: 145,
+      phase2PostureMax: 185,
+      phase2SpeedMult: 1.15,
+      postureDecayPerSec: 9,
+      phases: 2,
+      drunkOnHit: false,
+      sandstormPhase2: false,
+      rainPhase2: true,
+      arenaTheme: 'jiangnan',
+      desc: '畫舫煙雨中的瀟灑公子！以摺扇開合變換快慢節奏，專精「展扇緩拍」、「合扇疾踢」與多變「凌波二連踢」，二階段更將迎來疾風驟雨！',
+      patterns: [
+        [
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 690, postureGain: 16, chainGapMs: 115 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 500, postureGain: 26 }
+        ],
+        [
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 980, postureGain: 28, chainGapMs: 105 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 430, postureGain: 20 }
+        ],
+        [
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 660, postureGain: 24, chainGapMs: 130 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 620, postureGain: 32 }
+        ],
+        [
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 1020, postureGain: 32 }
+        ],
+        [
+          { type: 'normal', tempo: 'slow', feint: true, feintPauseMs: 220, kick: 'kick-1', windupMs: 760, postureGain: 22, chainGapMs: 110 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 490, postureGain: 28 }
+        ]
+      ],
+      phase2Patterns: [
+        [
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 560, postureGain: 16, chainGapMs: 95 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 440, postureGain: 26 }
+        ],
+        [
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 940, postureGain: 28, chainGapMs: 110 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 560, postureGain: 32 }
+        ],
+        [
+          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 660, postureGain: 30, chainGapMs: 125 },
+          { type: 'red', tempo: 'slow', kick: 'kick-2', windupMs: 900, postureGain: 30 }
+        ],
+        [
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 580, postureGain: 15, chainGapMs: 95 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 420, postureGain: 16, chainGapMs: 120 },
+          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 210, kick: 'kick-1', windupMs: 740, postureGain: 28 }
+        ],
+        [
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 960, postureGain: 32, chainGapMs: 115 },
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 470, postureGain: 28 }
+        ]
+      ],
+      restBetweenPatternsMs: [560, 800]
+    },
+    {
       id: 'stage3',
       name: '河西玉門',
       bossName: '玄甲刀魁',

@@ -36,6 +36,7 @@
     this.msSinceGoodDefense = 0;
     this.lastDecayEmit = 0;
     this.volleyStep = 0;
+    this.wasChainedAttack = false;
     this.clashHits = 0;
     this.clashRequired = 0;
     this.clashTimerMs = 0;
@@ -74,7 +75,15 @@
 
   CombatGame.prototype.getActiveTags = function () {
     var tags = [];
-    if (this.phase === 2) tags.push({ text: '二階段・狂暴', cls: 'is-danger' });
+    if (this.phase === 2) {
+      var phase2Label =
+        this.stage && this.stage.id === 'stage_jiangnan'
+          ? '二階・煙雨疾影'
+          : this.stage && this.stage.id === 'stage4'
+            ? '二階・太虛倒影'
+            : '二階段・狂暴';
+      tags.push({ text: phase2Label, cls: 'is-danger' });
+    }
     if (this.counterBoost) tags.push({ text: '蓄勢增傷', cls: 'is-mod' });
     if (this.drunkMs > 0) tags.push({ text: '微醺晃動', cls: 'is-warn' });
     if (this.modifiers.noRing) tags.push({ text: '無環心眼', cls: 'is-mod' });
@@ -101,10 +110,14 @@
     this.punishMode = 'none';
     this.counterBoost = false;
     if (this.refs.arenaEl) {
-      this.refs.arenaEl.classList.remove('is-drunk', 'is-sandstorm', 'is-taixu-phase2');
+      this.refs.arenaEl.classList.remove('is-drunk', 'is-sandstorm', 'is-taixu-phase2', 'is-rain-phase2');
+    }
+    if (this.refs.bossEl) {
+      this.refs.bossEl.dataset.fan = 'open';
     }
     if (this.refs.fx) {
       this.refs.fx.setSandstorm(false);
+      this.refs.fx.setRainMode(this.stage && this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
       this.refs.fx.setTaixuPhase2(false);
       this.refs.fx.setClashState(null);
     }
@@ -162,11 +175,13 @@
     this.msSinceGoodDefense = 0;
     this.activeAttack = null;
     this.attackQueue = [];
+    this.wasChainedAttack = false;
     this.restTimerMs = 650;
     this.lastPatternIdx = -1;
 
     this.state = 'intro';
     if (this.refs.fx) {
+      this.refs.fx.setRainMode(this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
       this.refs.fx.setTelegraph(null);
       this.refs.fx.spawnPopup(this.stage.name, '接招・紅卸金閃', '#2e4a52');
     }
@@ -241,9 +256,15 @@
     var pauseStart = feint ? Math.round(windupMs * 0.56) : 0;
     var impactMs = windupMs + pauseDur;
     var volley = Boolean(next.volley);
+    var chainStep = Boolean(this.wasChainedAttack);
+    this.wasChainedAttack = false;
 
     this.activeAttack = {
       type: next.type,
+      tempo: next.tempo || null,
+      kick: next.kick || null,
+      chainGapMs: next.chainGapMs || 0,
+      chainStep: chainStep,
       mirrorTo: next.mirrorTo || null,
       mirrorFlipped: false,
       volley: volley,
@@ -257,6 +278,15 @@
       elapsedMs: 0,
       resolved: false
     };
+
+    if (this.refs.bossEl) {
+      this.refs.bossEl.dataset.fan = next.tempo === 'snap' ? 'closed' : 'open';
+    }
+    if (next.tempo === 'snap' && YG.AudioFX.playFanSnap) {
+      YG.AudioFX.playFanSnap();
+    } else if (next.tempo === 'slow' && YG.AudioFX.playFanOpen) {
+      YG.AudioFX.playFanOpen();
+    }
 
     if (volley) {
       YG.AudioFX.playSynthesizeStep(this.volleyStep + 2);
@@ -365,6 +395,8 @@
       this.refs.fx.setTelegraph({
         active: !atk.resolved,
         type: atk.type,
+        tempo: atk.tempo || null,
+        chainStep: Boolean(atk.chainStep),
         allowRescueDodge: atk.allowRescueDodge,
         progress: visualProgress,
         feintPaused: feintPaused,
@@ -393,8 +425,15 @@
   CombatGame.prototype.getAttackProgress = function (atk) {
     if (!atk) return { visualProgress: 0, feintPaused: false };
     if (!atk.feint) {
+      var u = atk.elapsedMs / Math.max(1, atk.impactMs);
+      var shaped = u;
+      if (atk.tempo === 'slow') {
+        shaped = u <= 1 ? Math.pow(u, 1.65) : u;
+      } else if (atk.tempo === 'snap') {
+        shaped = u <= 1 ? Math.pow(u, 0.86) : u;
+      }
       return {
-        visualProgress: atk.elapsedMs / Math.max(1, atk.impactMs),
+        visualProgress: shaped,
         feintPaused: false
       };
     }
@@ -460,11 +499,17 @@
   };
 
   CombatGame.prototype.finishCurrentAttack = function () {
+    var chainGap = this.activeAttack && this.activeAttack.chainGapMs ? this.activeAttack.chainGapMs : 0;
     this.activeAttack = null;
     if (this.refs.fx) this.refs.fx.setTelegraph(null);
     var speedMult = (this.phase === 2 && this.stage.phase2SpeedMult) ? this.stage.phase2SpeedMult : 1;
     if (this.attackQueue.length > 0) {
-      this.restTimerMs = Math.round(170 / speedMult);
+      if (chainGap > 0) {
+        this.restTimerMs = Math.round(chainGap / speedMult);
+        this.wasChainedAttack = true;
+      } else {
+        this.restTimerMs = Math.round(170 / speedMult);
+      }
     } else {
       var range = this.stage.restBetweenPatternsMs;
       var baseRest = range[0] + Math.random() * (range[1] - range[0]);
@@ -492,9 +537,10 @@
       this.refs.arenaEl.classList.add('is-drunk');
     }
 
+    var atkState = (this.activeAttack && this.activeAttack.kick) ? this.activeAttack.kick : 'attack';
     YG.AudioFX.playHurt();
     YG.setChibiState(this.refs.heroineEl, 'hurt', 450);
-    YG.setBossState(this.refs.bossEl, 'attack', 360);
+    YG.setBossState(this.refs.bossEl, atkState, 360);
     if (this.refs.fx) {
       this.refs.fx.spawnHurtEffect();
       this.refs.fx.spawnPopup(customMsg || '破防受創', this.stage.drunkOnHit ? '酒氣微醺！' : '', '#c9372c');
@@ -737,6 +783,9 @@
 
         YG.AudioFX.playDodge('perfect');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 380);
+        if (atk.kick) {
+          YG.setBossState(this.refs.bossEl, atk.kick, 320);
+        }
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
           this.refs.fx.spawnPopup('極限閃避！', '下擊卸勢破勢↑', '#1f8f8c');
@@ -755,6 +804,9 @@
 
         YG.AudioFX.playDodge('good');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 320);
+        if (atk.kick) {
+          YG.setBossState(this.refs.bossEl, atk.kick, 300);
+        }
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
           this.refs.fx.spawnPopup('閃身避過', '', '#2e7d7b');
@@ -784,6 +836,9 @@
 
       YG.AudioFX.playDodge('good');
       YG.setChibiState(this.refs.heroineEl, 'dodge', 300);
+      if (atk.kick) {
+        YG.setBossState(this.refs.bossEl, atk.kick, 300);
+      }
       if (this.refs.fx) {
         this.refs.fx.spawnDodgeBurst(outfit);
         this.refs.fx.spawnPopup('身法閃避', '', '#2e4a52');
@@ -847,7 +902,13 @@
     // Transition to Phase 2 if boss has a second phase
     if (this.phase === 1 && this.stage.phases >= 2) {
       if (this.refs.fx) {
-        this.refs.fx.spawnPopup('一階破勢！', self.stage.id === 'stage4' ? '太虛心鏡碎裂重組' : '統領怒火重燃', '#c9372c');
+        var p1Sub =
+          self.stage.id === 'stage4'
+            ? '太虛心鏡碎裂重組'
+            : self.stage.id === 'stage_jiangnan'
+              ? '公子收扇・煙雨驟起'
+              : '統領怒火重燃';
+        this.refs.fx.spawnPopup('一階破勢！', p1Sub, '#c9372c');
       }
       YG.setBossState(this.refs.bossEl, 'staggered', 850);
       this.emitHud();
@@ -870,17 +931,29 @@
           if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-sandstorm');
           if (self.refs.fx) self.refs.fx.setSandstorm(true);
         }
+        if (self.stage.rainPhase2) {
+          if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-rain-phase2');
+          if (self.refs.fx) self.refs.fx.setRainMode('storm');
+        }
         if (self.stage.id === 'stage4') {
           if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-taixu-phase2');
           if (self.refs.fx) self.refs.fx.setTaixuPhase2(true);
         }
         if (self.refs.fx) {
           self.refs.fx.spawnPhaseTransition();
-          self.refs.fx.spawnPopup(
-            self.stage.id === 'stage4' ? '二階・太虛倒影！' : '二階段・玉門狂暴！',
-            self.stage.id === 'stage4' ? '心鏡易色・萬象歸一' : '沙暴蔽目・連斬壓境',
-            '#c9372c'
-          );
+          var p2Title =
+            self.stage.id === 'stage4'
+              ? '二階・太虛倒影！'
+              : self.stage.id === 'stage_jiangnan'
+                ? '二階・煙雨疾影！'
+                : '二階段・玉門狂暴！';
+          var p2Sub =
+            self.stage.id === 'stage4'
+              ? '心鏡易色・萬象歸一'
+              : self.stage.id === 'stage_jiangnan'
+                ? '合扇急雨・凌波連踢'
+                : '沙暴蔽目・連斬壓境';
+          self.refs.fx.spawnPopup(p2Title, p2Sub, '#c9372c');
         }
         YG.setBossState(self.refs.bossEl, 'idle');
         self.state = 'fighting';

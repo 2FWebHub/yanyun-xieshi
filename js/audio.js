@@ -131,6 +131,16 @@
       playTone(340, 'triangle', 0.06, 0.07, 0.075, 240);
     },
 
+    playFanOpen: function () {
+      playNoiseBurst(0.14, 2400, 1.0, 0.08, 0);
+      playTone(587.33, 'sine', 0.24, 0.07, 0.02, 783.99);
+    },
+
+    playFanSnap: function () {
+      playNoiseBurst(0.055, 3200, 2.4, 0.16, 0);
+      playTone(880, 'triangle', 0.06, 0.12, 0, 520);
+    },
+
     playGoldBreak: function () {
       playNoiseBurst(0.24, 650, 1.2, 0.24, 0);
       playTone(190, 'sawtooth', 0.26, 0.16, 0, 65);
