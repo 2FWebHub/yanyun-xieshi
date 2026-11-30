@@ -714,7 +714,8 @@ body {
 }
 
 /* Hat toggle for Xuanmo */
-.chibi-container[data-hat="off"] .chibi-hat-group {
+.chibi-container[data-hat="off"] .chibi-hat-group,
+.boss-container[data-hat="off"] .chibi-hat-group {
   display: none;
 }
 
@@ -911,6 +912,27 @@ body {
   0% { transform: translateX(0) scale(1); }
   55% { transform: translateX(-48px) rotate(-6deg) scale(1.04); }
   100% { transform: translateX(-72px) rotate(-10deg) scale(1.05); }
+}
+
+/* Stage 4 Phase 1 Mirrored Shadow Heroine Weapon States */
+.boss-stage4-shadow .boss-weapon-arm {
+  transform-origin: 142px 176px;
+  transition: transform 0.2s ease-out;
+}
+.boss-container[data-state="windup-normal"] .boss-stage4-shadow .boss-weapon-arm {
+  transform: rotate(-34deg) translate(-6px, -12px);
+}
+.boss-container[data-state="windup-red"] .boss-stage4-shadow .boss-weapon-arm {
+  transform: rotate(-46deg) translate(-8px, -16px);
+}
+.boss-container[data-state="windup-gold"] .boss-stage4-shadow .boss-weapon-arm {
+  transform: rotate(-52deg) translate(-8px, -18px);
+}
+.boss-container[data-state="attack"] .boss-stage4-shadow .boss-weapon-arm {
+  transform: rotate(52deg);
+}
+.boss-container[data-state="punish-rush"] .boss-stage4-shadow .boss-weapon-arm {
+  transform: rotate(-48deg) translate(-8px, -16px);
 }
 
 .boss-container[data-state="staggered"] .boss-rig {
@@ -1484,7 +1506,7 @@ body {
 .ritual-slots {
   display: flex;
   gap: 6px;
-  max-width: 204px;
+  max-width: 156px;
   margin: 10px auto 0;
   flex-wrap: wrap;
   justify-content: center;

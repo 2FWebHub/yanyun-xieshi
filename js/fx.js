@@ -191,7 +191,7 @@
 
   StageFX.prototype.resetAmbient = function () {
     var outfit = YG.getOutfit(this.outfitId);
-    var count = outfit.cost >= 9 ? 28 : this.mode === 'wardrobe' ? 22 : 18;
+    var count = (YG.isHighTierOutfit ? YG.isHighTierOutfit(outfit) : outfit.cost >= 6) ? 28 : this.mode === 'wardrobe' ? 22 : 18;
     this.ambient = [];
     for (var i = 0; i < count; i++) {
       this.ambient.push(createAmbientParticle(outfit.particleTheme, this.w, this.h, true));
@@ -438,7 +438,8 @@
       decay: 0.048,
       width: 15
     });
-    if (outfit.cost >= 9) {
+    var highTier = YG.isHighTierOutfit ? YG.isHighTierOutfit(outfit) : outfit.cost >= 6;
+    if (highTier) {
       this.rings.push({
         x: cx,
         y: cy,
@@ -450,7 +451,7 @@
         decay: 0.036
       });
     }
-    var sparkCount = outfit.cost >= 9 ? 28 : 18;
+    var sparkCount = highTier ? 28 : 18;
     for (var i = 0; i < sparkCount; i++) {
       var ang = Math.random() * Math.PI * 2;
       var spd = 1.6 + Math.random() * 4.5;
@@ -1211,7 +1212,7 @@
   };
 
   RitualFX.prototype.setPreviewCount = function (n) {
-    this.previewCount = Math.max(0, Math.min(15, n || 0));
+    this.previewCount = Math.max(0, Math.min(12, n || 0));
   };
 
   RitualFX.prototype.resetToIdle = function (count) {
@@ -1532,11 +1533,11 @@
     ctx.restore();
 
     if (this.mode === 'idle' || this.mode === 'synthesizing') {
-      var activeCount = this.mode === 'synthesizing' ? 15 : this.previewCount;
+      var activeCount = this.mode === 'synthesizing' ? 12 : this.previewCount;
       var curOrbit = this.mode === 'synthesizing' ? orbitR * (1 - Math.pow(this.synthProgress, 1.5)) : orbitR;
 
-      for (var i = 0; i < 15; i++) {
-        var theta = this.angle + (Math.PI * 2 * i) / 15;
+      for (var i = 0; i < 12; i++) {
+        var theta = this.angle + (Math.PI * 2 * i) / 12;
         var px = cx + Math.cos(theta) * curOrbit;
         var py = cy + Math.sin(theta) * curOrbit;
         var filled = i < activeCount;
@@ -1565,15 +1566,15 @@
 
       // Center subtle seal when idle
       ctx.save();
-      ctx.fillStyle = activeCount >= 15 ? 'rgba(217, 164, 65, 0.16)' : 'rgba(46, 74, 82, 0.08)';
+      ctx.fillStyle = activeCount >= 12 ? 'rgba(217, 164, 65, 0.16)' : 'rgba(46, 74, 82, 0.08)';
       ctx.beginPath();
       ctx.arc(cx, cy, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = activeCount >= 15 ? '#b88323' : '#6c655c';
+      ctx.fillStyle = activeCount >= 12 ? '#b88323' : '#6c655c';
       ctx.font = '700 16px "Noto Serif TC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(this.mode === 'synthesizing' ? '合鳴中' : activeCount + ' / 15', cx, cy);
+      ctx.fillText(this.mode === 'synthesizing' ? '合鳴中' : activeCount + ' / 12', cx, cy);
       ctx.restore();
     }
 

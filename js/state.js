@@ -3,7 +3,7 @@
 
   var YG = (global.YanyunGame = global.YanyunGame || {});
   var STORAGE_KEY = 'yanyun_xieshi_v1';
-  var SYNTH_COST = 15;
+  var SYNTH_COST = 12;
   var CLEAR_GIFT_AMOUNT = 10;
   var CLEAR_GIFT_STAGES = ['stage1', 'stage2', 'stage_jiangnan', 'stage3'];
   YG.SYNTH_COST = SYNTH_COST;
@@ -199,6 +199,22 @@
 
     isOutfitUnlocked: function (id) {
       return data.unlockedOutfits.indexOf(id) !== -1;
+    },
+
+    isHiddenBossUnlocked: function (snapOverride) {
+      var unlocked = (snapOverride && snapOverride.unlockedOutfits) || data.unlockedOutfits || [];
+      var tiers = {};
+      for (var i = 0; i < unlocked.length; i++) {
+        var o = YG.OUTFIT_MAP && YG.OUTFIT_MAP[unlocked[i]];
+        if (o && o.rarityClass) tiers[o.rarityClass] = true;
+      }
+      if (tiers['tier-supreme']) return true;
+      return Boolean(
+        tiers['tier-common'] &&
+          tiers['tier-epic'] &&
+          tiers['tier-lux'] &&
+          tiers['tier-immortal']
+      );
     },
 
     unlockOutfit: function (id) {

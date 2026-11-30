@@ -100,6 +100,14 @@
       '    <stop offset="60%" stop-color="' + acc + '" stop-opacity="0.18"/>',
       '    <stop offset="100%" stop-color="' + acc + '" stop-opacity="0"/>',
       '  </radialGradient>',
+      '  <filter id="' + p + 'shadowInk" color-interpolation-filters="sRGB">',
+      '    <feColorMatrix type="matrix" values="0.22 0.08 0.08 0 0.02  0.04 0.14 0.08 0 0.01  0.10 0.08 0.30 0 0.06  0 0 0 1 0"/>',
+      '  </filter>',
+      '  <radialGradient id="' + p + 'demonAura" cx="0.5" cy="0.5" r="0.5">',
+      '    <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.38"/>',
+      '    <stop offset="55%" stop-color="#be123c" stop-opacity="0.22"/>',
+      '    <stop offset="100%" stop-color="#13091f" stop-opacity="0"/>',
+      '  </radialGradient>',
       '</defs>'
     ].join('\n');
   }
@@ -636,13 +644,14 @@
     ].join('\n');
   }
 
-  function buildFrontArmAndWeapon(p, outfit) {
+  function buildFrontArmAndWeapon(p, outfit, armClass) {
     var guardColor = outfit.palette.gold;
     var gemColor = outfit.palette.accent;
-    var ornateWingGuard = outfit.cost >= 9;
+    var ornateWingGuard = YG.isHighTierOutfit ? YG.isHighTierOutfit(outfit) : outfit.cost >= 6;
+    var cls = armClass || 'chibi-arm-weapon';
 
     return [
-      '<g class="chibi-arm-weapon">',
+      '<g class="' + cls + '">',
       '  <path d="M144,170 C162,182 170,200 166,214 L152,216 C152,202 146,190 138,182 Z" fill="url(#' + p + 'topGrad)" stroke="#26211e" stroke-width="1.9" stroke-linejoin="round"/>',
       '  <circle cx="162" cy="214" r="6.5" fill="url(#' + p + 'skinGrad)" stroke="#26211e" stroke-width="1.7"/>',
       '  <g class="chibi-sword" transform="translate(164, 212) rotate(-32)">',
@@ -662,14 +671,44 @@
   var blinkTimers = new WeakMap();
   var stateTimers = new WeakMap();
 
-  function renderChibiHeroine(container, outfitId, options) {
-    if (!container) return;
+  function buildHeroineSvg(outfitId, options) {
     var opts = options || {};
     var p = opts.idPrefix || 'chibi_';
-    var hatEnabled = typeof opts.hatEnabled === 'boolean' ? opts.hatEnabled : true;
     var outfit = YG.getOutfit(outfitId);
 
-    var svg = [
+    if (opts.shadowBoss) {
+      return [
+        '<svg class="boss-svg boss-stage4-shadow outfit-' + outfit.id + '" viewBox="-45 -25 350 360" width="100%" height="100%" aria-label="蝕影少東家">',
+        buildDefs(p, outfit),
+        '  <ellipse cx="128" cy="292" rx="50" ry="9" fill="#13091f" opacity="0.34"/>',
+        '  <g class="boss-rig">',
+        '    <circle cx="126" cy="150" r="118" fill="url(#' + p + 'demonAura)"/>',
+        '    <g class="boss-halo-spin" style="transform-origin: 126px 150px;">',
+        '      <circle cx="126" cy="150" r="96" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-dasharray="14 8" opacity="0.72"/>',
+        '      <circle cx="126" cy="150" r="82" fill="none" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="6 10" opacity="0.65"/>',
+        '    </g>',
+        '    <g transform="translate(252, 0) scale(-1, 1)">',
+        '      <g filter="url(#' + p + 'shadowInk)">',
+        buildBackLayers(p, outfit),
+        buildBodyAndOutfit(p, outfit),
+        buildHeadAndFace(p, outfit),
+        buildFrontArmAndWeapon(p, outfit, 'chibi-arm-weapon boss-weapon-arm'),
+        '      </g>',
+        '      <g class="shadow-demon-eyes">',
+        '        <circle cx="108" cy="115" r="7.5" fill="#e11d48" opacity="0.45"/>',
+        '        <circle cx="144" cy="115" r="7.5" fill="#e11d48" opacity="0.45"/>',
+        '        <ellipse cx="108" cy="115" rx="4.2" ry="3.2" fill="#ff2a4b"/>',
+        '        <ellipse cx="144" cy="115" rx="4.2" ry="3.2" fill="#ff2a4b"/>',
+        '        <circle cx="108" cy="115" r="1.6" fill="#fff0f3"/>',
+        '        <circle cx="144" cy="115" r="1.6" fill="#fff0f3"/>',
+        '      </g>',
+        '    </g>',
+        '  </g>',
+        '</svg>'
+      ].join('\n');
+    }
+
+    return [
       '<svg class="chibi-svg outfit-' + outfit.id + '" viewBox="-45 -25 350 360" width="100%" height="100%" aria-label="' + outfit.name + ' 女俠">',
       buildDefs(p, outfit),
       '  <ellipse cx="128" cy="292" rx="48" ry="9" fill="#1e1b18" opacity="0.18"/>',
@@ -681,8 +720,15 @@
       '  </g>',
       '</svg>'
     ].join('\n');
+  }
 
-    container.innerHTML = svg;
+  function renderChibiHeroine(container, outfitId, options) {
+    if (!container) return;
+    var opts = options || {};
+    var hatEnabled = typeof opts.hatEnabled === 'boolean' ? opts.hatEnabled : true;
+    var outfit = YG.getOutfit(outfitId);
+
+    container.innerHTML = buildHeroineSvg(outfitId, opts);
     container.dataset.outfit = outfit.id;
     container.dataset.hat = hatEnabled ? 'on' : 'off';
     if (!container.dataset.state) {
@@ -733,6 +779,7 @@
     }
   }
 
+  YG.buildHeroineSvg = buildHeroineSvg;
   YG.renderChibiHeroine = renderChibiHeroine;
   YG.setChibiState = setChibiState;
 })(window);

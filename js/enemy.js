@@ -12,7 +12,7 @@
         rays.push('<polygon points="130,36 138,62 122,62" fill="' + (r % 2 === 0 ? '#f5c242' : '#7368d9') + '" stroke="#26211e" stroke-width="1.2" transform="rotate(' + deg + ' 130 144)"/>');
       }
       return [
-        '<svg class="boss-svg boss-stage4" viewBox="-20 -10 300 340" width="100%" height="100%" aria-label="無相金身">',
+        '<svg class="boss-svg boss-stage4" viewBox="-20 -10 300 340" width="100%" height="100%" aria-label="無相金尊">',
         '  <defs>',
         '    <linearGradient id="' + p + 'robe" x1="0" y1="0" x2="1" y2="1">',
         '      <stop offset="0%" stop-color="#221f3d"/>',
@@ -324,11 +324,30 @@
 
   var bossStateTimers = new WeakMap();
 
-  function renderChibiBoss(container, stageId, idPrefix) {
+  function renderChibiBoss(container, stageId, idPrefix, options) {
     if (!container) return;
     var p = idPrefix || 'boss_';
-    container.innerHTML = buildBossSvg(stageId || 'stage1', p);
-    container.dataset.stage = stageId || 'stage1';
+    var opts = options || {};
+    var id = stageId || 'stage1';
+    var phase = opts.phase || 1;
+
+    if (id === 'stage4' && phase === 1 && YG.buildHeroineSvg) {
+      var snap = YG.State ? YG.State.get() : null;
+      var outfitId = opts.outfitId || (snap ? snap.equippedOutfit : 'qinghe');
+      var hatEnabled = typeof opts.hatEnabled === 'boolean' ? opts.hatEnabled : (snap ? snap.hatEnabled : true);
+      container.innerHTML = YG.buildHeroineSvg(outfitId, {
+        idPrefix: p + 'shadow_',
+        hatEnabled: hatEnabled,
+        shadowBoss: true
+      });
+      container.dataset.hat = hatEnabled ? 'on' : 'off';
+      container.dataset.phase = '1';
+    } else {
+      container.innerHTML = buildBossSvg(id, p);
+      container.dataset.phase = String(phase);
+    }
+
+    container.dataset.stage = id;
     container.dataset.fan = 'open';
     if (!container.dataset.state) {
       container.dataset.state = 'idle';

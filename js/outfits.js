@@ -33,7 +33,7 @@
       tag: '八音竅兌換',
       rarity: '絕品',
       rarityClass: 'tier-epic',
-      cost: 3,
+      cost: 2,
       weaponName: '霜華劍',
       particleTheme: 'snow',
       slashColors: ['#e0f7ff', '#5cb8e4'],
@@ -55,7 +55,7 @@
       tag: '八音竅兌換',
       rarity: '絕品',
       rarityClass: 'tier-epic',
-      cost: 3,
+      cost: 2,
       weaponName: '赤霄劍',
       particleTheme: 'ember',
       slashColors: ['#ffdf85', '#d93829'],
@@ -77,7 +77,7 @@
       tag: '八音竅兌換',
       rarity: '絕品',
       rarityClass: 'tier-epic',
-      cost: 3,
+      cost: 2,
       weaponName: '幽蘭墨劍',
       particleTheme: 'butterfly',
       slashColors: ['#8fa8ff', '#202430'],
@@ -99,7 +99,7 @@
       tag: '華品典藏',
       rarity: '華品',
       rarityClass: 'tier-lux',
-      cost: 6,
+      cost: 4,
       weaponName: '花影神劍',
       particleTheme: 'sakura_gold',
       slashColors: ['#ffd6e7', '#e85d8c'],
@@ -121,7 +121,7 @@
       tag: '華品典藏',
       rarity: '華品',
       rarityClass: 'tier-lux',
-      cost: 6,
+      cost: 4,
       weaponName: '龍淵靈劍',
       particleTheme: 'dragon_mist',
       slashColors: ['#b8f6ff', '#1e88a8'],
@@ -143,7 +143,7 @@
       tag: '仙品秘藏',
       rarity: '仙品',
       rarityClass: 'tier-immortal',
-      cost: 9,
+      cost: 6,
       weaponName: '青丘靈刃',
       particleTheme: 'fox_fire',
       slashColors: ['#f8d2ff', '#c24bc9'],
@@ -165,7 +165,7 @@
       tag: '仙品秘藏',
       rarity: '仙品',
       rarityClass: 'tier-immortal',
-      cost: 9,
+      cost: 6,
       weaponName: '摘星聖劍',
       particleTheme: 'starlight',
       slashColors: ['#fff2b8', '#5e5ce6'],
@@ -187,7 +187,7 @@
       tag: '神品絕世',
       rarity: '神品',
       rarityClass: 'tier-mythic',
-      cost: 12,
+      cost: 8,
       weaponName: '焚天鳳羽劍',
       particleTheme: 'phoenix_feather',
       slashColors: ['#fff0a6', '#e63917'],
@@ -209,7 +209,7 @@
       tag: '至臻神品',
       rarity: '至臻神品',
       rarityClass: 'tier-supreme',
-      cost: 15,
+      cost: 12,
       weaponName: '無量金蓮聖劍',
       particleTheme: 'lotus_divine',
       slashColors: ['#fffbe0', '#e6a825'],
@@ -438,11 +438,13 @@
     {
       id: 'stage4',
       name: '太虛心鏡',
-      bossName: '無相金身',
-      bossTitle: '十六聲遺響・心魔',
+      bossName: '蝕影少東家',
+      bossTitle: '心魔倒影',
+      phase2BossName: '無相金尊',
+      phase2BossTitle: '破鏡本相',
       difficulty: '隱藏宗師',
       stars: 4,
-      hiddenUntilOutfit: 'tiansheng',
+      isHiddenBoss: true,
       baseReward: 8,
       firstClearBonus: 6,
       postureMax: 175,
@@ -454,7 +456,7 @@
       sandstormPhase2: false,
       arenaTheme: 'taixu',
       clashRequired: 5,
-      desc: '太虛幻境中悄然顯現的心魔試煉！含「心鏡易色（紅金瞬間反轉）」、「十六聲連環」與「破鏡連斬 5 連擊」終極考驗。',
+      desc: '太虛幻境中悄然顯現的雙階心魔試煉！一階直面「蝕影少東家」黑化心魔，破勢後碎鏡顯現「無相金尊」本相，迎戰心鏡易色與破鏡 5 連斬！',
       patterns: [
         [
           { type: 'normal', windupMs: 640, postureGain: 16, volley: true },
@@ -513,5 +515,14 @@
 
   YG.getStage = function (id) {
     return STAGE_MAP[id] || STAGE_MAP.stage1;
+  };
+
+  YG.isHighTierOutfit = function (outfit) {
+    return Boolean(
+      outfit &&
+        (outfit.rarityClass === 'tier-immortal' ||
+          outfit.rarityClass === 'tier-mythic' ||
+          outfit.rarityClass === 'tier-supreme')
+    );
   };
 })(window);

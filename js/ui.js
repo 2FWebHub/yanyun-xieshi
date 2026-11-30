@@ -382,7 +382,7 @@
       var snap = YG.State.resetProgress();
       self.previewOutfitId = snap.equippedOutfit;
       self.ritualFx.resetToIdle(0);
-      if (self.combat && self.combat.stage.hiddenUntilOutfit) {
+      if (self.combat && self.combat.stage.isHiddenBoss) {
         self.combat.setStage('stage1');
         self.renderStageSelector(YG.State.get());
       }
@@ -596,6 +596,13 @@
       idPrefix: 'battle_hero_',
       hatEnabled: snap.hatEnabled
     });
+    if (this.combat && this.combat.stage && this.combat.stage.id === 'stage4' && this.combat.phase === 1 && this.combat.state === 'idle') {
+      YG.renderChibiBoss(this.dom.battleBoss, 'stage4', 'battle_boss_', {
+        phase: 1,
+        outfitId: equipped.id,
+        hatEnabled: snap.hatEnabled
+      });
+    }
     if (this.battleFx) {
       this.battleFx.setOutfit(equipped.id);
     }
@@ -628,7 +635,7 @@
     var self = this;
     var curStageId = this.combat ? this.combat.stage.id : 'stage1';
     this.dom.stageSelector.innerHTML = YG.STAGES.map(function (st) {
-      var locked = Boolean(st.hiddenUntilOutfit && snap.unlockedOutfits.indexOf(st.hiddenUntilOutfit) === -1);
+      var locked = Boolean(st.isHiddenBoss && YG.State.isHiddenBossUnlocked && !YG.State.isHiddenBossUnlocked(snap));
       var active = !locked && st.id === curStageId;
       var cleared = snap.clearedStages.indexOf(st.id) !== -1;
       var stars = '★'.repeat(st.stars) + '☆'.repeat(Math.max(0, 3 - st.stars));
@@ -649,14 +656,14 @@
       }
 
       return [
-        '<button type="button" class="stage-pill' + (st.hiddenUntilOutfit ? ' is-hidden-boss' : '') + (active ? ' is-active' : '') + '" data-stage-id="' + st.id + '">',
+        '<button type="button" class="stage-pill' + (st.isHiddenBoss ? ' is-hidden-boss' : '') + (active ? ' is-active' : '') + '" data-stage-id="' + st.id + '">',
         '  <div>',
         '    <div class="stage-pill-title">' + st.name + '・' + st.bossName + '</div>',
         '    <div class="stage-pill-sub">通關獎勵 +' + st.baseReward + ' 裊裊之音' + (cleared ? '' : '（首通 +' + st.firstClearBonus + '）') + '</div>',
         '  </div>',
         '  <div class="stage-pill-meta">',
         '    <span class="stage-stars">' + stars + '</span>',
-        cleared ? '<span class="stage-clear-tag">已首通</span>' : '<span class="stage-clear-tag">' + (st.hiddenUntilOutfit ? '隱藏降臨' : '未首通') + '</span>',
+        cleared ? '<span class="stage-clear-tag">已首通</span>' : '<span class="stage-clear-tag">' + (st.isHiddenBoss ? '隱藏降臨' : '未首通') + '</span>',
         '  </div>',
         '</button>'
       ].join('');
@@ -678,8 +685,9 @@
 
   UIController.prototype.renderCombatHud = function (hud) {
     this.dom.hudScore.textContent = String(hud.score);
-    this.dom.hudBossName.textContent = hud.stage.bossName;
-    this.dom.hudBossTitle.textContent = hud.stage.bossTitle;
+    var isP2 = hud.phase === 2 && hud.stage.phase2BossName;
+    this.dom.hudBossName.textContent = isP2 ? hud.stage.phase2BossName : hud.stage.bossName;
+    this.dom.hudBossTitle.textContent = isP2 ? hud.stage.phase2BossTitle : hud.stage.bossTitle;
     this.dom.arena.dataset.arena = hud.stage.arenaTheme;
 
     if (hud.combo > 1) {
@@ -907,7 +915,7 @@
       }
 
       if (ready && this.dom.ritualStatusMsg.textContent.indexOf('八音竅') === -1 && this.dom.ritualStatusMsg.textContent.indexOf('試煉') === -1) {
-        this.dom.ritualStatusMsg.textContent = '已集滿 15 枚裊裊之音！可選「天音試煉」拚雙倍，或點「穩健合鳴」直接合成。';
+        this.dom.ritualStatusMsg.textContent = '已集滿 ' + YG.SYNTH_COST + ' 枚裊裊之音！可選「天音試煉」拚雙倍，或點「穩健合鳴」直接合成。';
       }
     }
   };
@@ -1163,15 +1171,16 @@
       YG.AudioFX.playEquip();
       YG.setChibiState(this.dom.wardrobeHeroine, 'victory', 900);
     } else {
+      var wasHiddenUnlocked = YG.State.isHiddenBossUnlocked(snap);
       var res = YG.State.unlockOutfit(id);
       if (res.ok) {
-        if (id === 'tiansheng') {
+        var postSnap = YG.State.get();
+        if (!wasHiddenUnlocked && YG.State.isHiddenBossUnlocked(postSnap)) {
           YG.AudioFX.playBossUnlock();
-          this.showToast('✨ 隱藏宗師已解封！「太虛心鏡・無相金身」已在江湖試煉現身！');
+          this.showToast('✨ 隱藏宗師已解封！「太虛心鏡・蝕影少東家」已在江湖試煉現身！');
         } else {
           YG.AudioFX.playSynthesizeReveal();
         }
-        var postSnap = YG.State.get();
         if (postSnap.unlockedOutfits.length >= 5) {
           this.grantAchievement('wardrobe_5');
         }

@@ -114,7 +114,7 @@
         this.stage && this.stage.id === 'stage_jiangnan'
           ? '二階・煙雨疾影'
           : this.stage && this.stage.id === 'stage4'
-            ? '二階・太虛倒影'
+            ? '二階・無相金尊'
             : '二階段・狂暴';
       tags.push({ text: phase2Label, cls: 'is-danger' });
     }
@@ -211,7 +211,7 @@
 
   CombatGame.prototype.getAvailableStageIds = function () {
     var list = ['stage1', 'stage2', 'stage_jiangnan', 'stage3'];
-    if (YG.State && YG.State.isOutfitUnlocked('tiansheng')) {
+    if (YG.State && YG.State.isHiddenBossUnlocked()) {
       list.push('stage4');
     }
     return list;
@@ -299,7 +299,7 @@
     this.state = 'idle';
     this.clearDebuffs();
     if (this.refs.fx) this.refs.fx.setTelegraph(null);
-    YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
     YG.setBossState(this.refs.bossEl, 'idle');
     YG.setChibiState(this.refs.heroineEl, 'idle');
     this.emitHud();
@@ -319,19 +319,21 @@
       this.rushBuffs = [];
       this.rushPerfectCountSinceHeal = 0;
       this.stage = YG.getStage(this.rushStages[0]);
-      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
     } else if (this.mode === 'endless') {
       this.endlessStages = this.getAvailableStageIds();
       this.endlessStageIdx = 0;
       this.endlessDefenses = 0;
       this.resetEndlessRun();
       this.stage = YG.getStage(this.endlessStages[0]);
-      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
     } else if (this.mode === 'practice' && YG.getPracticeDrill) {
       var drill = YG.getPracticeDrill(this.practiceDrill);
       this.stage = YG.getStage(drill.stageId);
       this.practiceStats = { attempts: 0, totalAbsMs: 0, lastDelta: null, lastLabel: '' };
-      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
+    } else {
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
     }
 
     this.clearDebuffs();
@@ -777,7 +779,7 @@
       this.endlessStageIdx = (this.endlessStageIdx + 1) % this.endlessStages.length;
       this.stage = YG.getStage(this.endlessStages[this.endlessStageIdx]);
       this.attackQueue = [];
-      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+      YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
       YG.setBossState(this.refs.bossEl, 'idle');
       if (this.refs.fx) {
         this.refs.fx.setRainMode(this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
@@ -921,7 +923,7 @@
     this.restTimerMs = 680;
     this.lastPatternIdx = -1;
 
-    YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
+    YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_', { phase: 1 });
     YG.setBossState(this.refs.bossEl, 'idle');
     YG.setChibiState(this.refs.heroineEl, 'idle');
 
@@ -1431,13 +1433,15 @@
     // Transition to Phase 2 if boss has a second phase
     if (this.phase === 1 && this.stage.phases >= 2) {
       if (this.refs.fx) {
-        var p1Sub =
-          self.stage.id === 'stage4'
-            ? '太虛心鏡碎裂重組'
-            : self.stage.id === 'stage_jiangnan'
-              ? '公子收扇・煙雨驟起'
-              : '統領怒火重燃';
-        this.refs.fx.spawnPopup('一階破勢！', p1Sub, '#c9372c');
+      this.refs.fx.spawnPopup(
+        '一階破勢！',
+        self.stage.id === 'stage4'
+          ? '心魔碎裂・金尊現世'
+          : self.stage.id === 'stage_jiangnan'
+            ? '公子收扇・煙雨驟起'
+            : '統領怒火重燃',
+        '#c9372c'
+      );
       }
       YG.setBossState(this.refs.bossEl, 'staggered', 850);
       this.emitHud();
@@ -1467,18 +1471,19 @@
         if (self.stage.id === 'stage4') {
           if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-taixu-phase2');
           if (self.refs.fx) self.refs.fx.setTaixuPhase2(true);
+          YG.renderChibiBoss(self.refs.bossEl, 'stage4', 'battle_boss_', { phase: 2 });
         }
         if (self.refs.fx) {
           self.refs.fx.spawnPhaseTransition();
           var p2Title =
             self.stage.id === 'stage4'
-              ? '二階・太虛倒影！'
+              ? '二階・無相金尊！'
               : self.stage.id === 'stage_jiangnan'
                 ? '二階・煙雨疾影！'
                 : '二階段・玉門狂暴！';
           var p2Sub =
             self.stage.id === 'stage4'
-              ? '心鏡易色・萬象歸一'
+              ? '破鏡本相・萬象歸一'
               : self.stage.id === 'stage_jiangnan'
                 ? '合扇急雨・凌波連踢'
                 : '沙暴蔽目・連斬壓境';
