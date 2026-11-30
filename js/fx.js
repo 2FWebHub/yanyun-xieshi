@@ -191,7 +191,7 @@
 
   StageFX.prototype.resetAmbient = function () {
     var outfit = YG.getOutfit(this.outfitId);
-    var count = outfit.cost >= 3 ? 28 : this.mode === 'wardrobe' ? 22 : 18;
+    var count = outfit.cost >= 9 ? 28 : this.mode === 'wardrobe' ? 22 : 18;
     this.ambient = [];
     for (var i = 0; i < count; i++) {
       this.ambient.push(createAmbientParticle(outfit.particleTheme, this.w, this.h, true));
@@ -248,10 +248,66 @@
     }
   };
 
+  // 至臻神品「大日金蓮」專屬：每一擊皆綻放金蓮花瓣與神環（純視覺，不影響任何數值）
+  StageFX.prototype.spawnSupremeBurst = function (cx, cy, kind) {
+    var petals = kind === 'perfect' ? 12 : kind === 'dodge' ? 8 : kind === 'ultimate' ? 16 : 8;
+    var baseSpd = kind === 'ultimate' ? 5.2 : 3.4;
+    var rot = Math.random() * Math.PI;
+    for (var i = 0; i < petals; i++) {
+      var ang = rot + (Math.PI * 2 * i) / petals;
+      var spd = baseSpd + (i % 2 === 0 ? 1.6 : 0);
+      this.sparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 4.2 + (i % 2 === 0 ? 2.2 : 0),
+        color: i % 2 === 0 ? '#fffbe0' : '#f5c242',
+        life: 1,
+        decay: 0.02 + (i % 2) * 0.006,
+        ink: false
+      });
+    }
+    this.rings.push({
+      x: cx,
+      y: cy,
+      r: 10,
+      maxR: kind === 'ultimate' ? 190 : kind === 'perfect' ? 150 : 108,
+      color: '#f5c242',
+      lineWidth: 3.5,
+      life: 1,
+      decay: 0.03
+    });
+    this.rings.push({
+      x: cx,
+      y: cy,
+      r: 6,
+      maxR: kind === 'ultimate' ? 150 : kind === 'perfect' ? 118 : 84,
+      color: '#288f8a',
+      lineWidth: 2.2,
+      life: 1,
+      decay: 0.04
+    });
+    if (kind === 'perfect' || kind === 'ultimate') {
+      this.slashes.push({
+        x: cx,
+        y: cy,
+        radius: kind === 'ultimate' ? 150 : 105,
+        angle: rot,
+        colorA: '#fffbe0',
+        colorB: '#e6a825',
+        life: 1,
+        decay: 0.05,
+        width: 8
+      });
+    }
+  };
+
   StageFX.prototype.spawnDodgeBurst = function (outfit) {
     var cx = this.w * 0.38;
     var cy = this.h * 0.56;
     var colorA = (outfit && outfit.slashColors && outfit.slashColors[0]) || '#c2fff8';
+    if (outfit && outfit.id === 'tiansheng') this.spawnSupremeBurst(cx, cy, 'dodge');
     for (var i = 0; i < 20; i++) {
       var ang = Math.PI * 0.55 + (Math.random() - 0.5) * 1.4;
       var spd = 2.8 + Math.random() * 5.2;
@@ -325,6 +381,7 @@
     var count = quality === 'perfect' ? 26 : 14;
     var primary = quality === 'perfect' ? '#f5cf6b' : '#e8f4f2';
     var secondary = (outfit && outfit.slashColors && outfit.slashColors[1]) || '#c9372c';
+    if (outfit && outfit.id === 'tiansheng') this.spawnSupremeBurst(cx, cy, quality === 'perfect' ? 'perfect' : 'good');
 
     for (var i = 0; i < count; i++) {
       var ang = Math.random() * Math.PI * 2;
@@ -369,6 +426,7 @@
   StageFX.prototype.spawnShowcaseSlash = function (outfit) {
     var cx = this.w * 0.52;
     var cy = this.h * 0.52;
+    if (outfit && outfit.id === 'tiansheng') this.spawnSupremeBurst(cx, cy, 'perfect');
     this.slashes.push({
       x: cx,
       y: cy,
@@ -380,7 +438,7 @@
       decay: 0.048,
       width: 15
     });
-    if (outfit.cost >= 3) {
+    if (outfit.cost >= 9) {
       this.rings.push({
         x: cx,
         y: cy,
@@ -392,7 +450,7 @@
         decay: 0.036
       });
     }
-    var sparkCount = outfit.cost >= 3 ? 28 : 18;
+    var sparkCount = outfit.cost >= 9 ? 28 : 18;
     for (var i = 0; i < sparkCount; i++) {
       var ang = Math.random() * Math.PI * 2;
       var spd = 1.6 + Math.random() * 4.5;
@@ -413,6 +471,7 @@
   StageFX.prototype.spawnUltimateSlash = function (outfit) {
     var cx = this.w * 0.56;
     var cy = this.h * 0.5;
+    if (outfit && outfit.id === 'tiansheng') this.spawnSupremeBurst(cx, cy, 'ultimate');
     this.slashes.push({
       x: cx,
       y: cy,
@@ -1152,7 +1211,7 @@
   };
 
   RitualFX.prototype.setPreviewCount = function (n) {
-    this.previewCount = Math.max(0, Math.min(10, n || 0));
+    this.previewCount = Math.max(0, Math.min(15, n || 0));
   };
 
   RitualFX.prototype.resetToIdle = function (count) {
@@ -1300,13 +1359,13 @@
     var tier = 'base';
     var bayinqiaoGain = 1;
     var refundNiaoniao = 0;
-    if (hits === 6 && perfects >= 4) {
+    if (hits === 6 && perfects >= 5) {
       tier = 'crit';
       bayinqiaoGain = 2;
     } else if (hits >= 4) {
       tier = 'upper';
       bayinqiaoGain = 1;
-      refundNiaoniao = 3;
+      refundNiaoniao = 2;
     }
 
     this.revealCount = bayinqiaoGain;
@@ -1473,11 +1532,11 @@
     ctx.restore();
 
     if (this.mode === 'idle' || this.mode === 'synthesizing') {
-      var activeCount = this.mode === 'synthesizing' ? 10 : this.previewCount;
+      var activeCount = this.mode === 'synthesizing' ? 15 : this.previewCount;
       var curOrbit = this.mode === 'synthesizing' ? orbitR * (1 - Math.pow(this.synthProgress, 1.5)) : orbitR;
 
-      for (var i = 0; i < 10; i++) {
-        var theta = this.angle + (Math.PI * 2 * i) / 10;
+      for (var i = 0; i < 15; i++) {
+        var theta = this.angle + (Math.PI * 2 * i) / 15;
         var px = cx + Math.cos(theta) * curOrbit;
         var py = cy + Math.sin(theta) * curOrbit;
         var filled = i < activeCount;
@@ -1506,15 +1565,15 @@
 
       // Center subtle seal when idle
       ctx.save();
-      ctx.fillStyle = activeCount >= 10 ? 'rgba(217, 164, 65, 0.16)' : 'rgba(46, 74, 82, 0.08)';
+      ctx.fillStyle = activeCount >= 15 ? 'rgba(217, 164, 65, 0.16)' : 'rgba(46, 74, 82, 0.08)';
       ctx.beginPath();
       ctx.arc(cx, cy, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = activeCount >= 10 ? '#b88323' : '#6c655c';
+      ctx.fillStyle = activeCount >= 15 ? '#b88323' : '#6c655c';
       ctx.font = '700 16px "Noto Serif TC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(this.mode === 'synthesizing' ? '合鳴中' : activeCount + ' / 10', cx, cy);
+      ctx.fillText(this.mode === 'synthesizing' ? '合鳴中' : activeCount + ' / 15', cx, cy);
       ctx.restore();
     }
 

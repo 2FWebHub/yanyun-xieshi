@@ -90,6 +90,20 @@
     } else if (this.mode === 'endless') {
       var spd = Math.min(1.65, 1 + Math.floor(this.endlessDefenses / 5) * 0.06);
       tags.push({ text: '無盡 ' + this.endlessDefenses + '破・×' + spd.toFixed(2), cls: 'is-warn' });
+      var timers = this.buffTimers || {};
+      this.rushBuffs.forEach(function (bid) {
+        var bd = YG.getRushBuff ? YG.getRushBuff(bid) : null;
+        if (!bd) return;
+        var left = timers[bid];
+        tags.push({
+          text: bd.name + (bd.kind === 'charge' ? '・一次' : '・剩' + left + '人'),
+          cls: 'is-mod'
+        });
+      });
+      var ch = this.endlessChallenge;
+      if (ch) {
+        tags.push({ text: '挑戰・' + ch.name + ' ' + (this.endlessChallengeProgress || 0) + '/' + ch.target, cls: 'is-mod' });
+      }
     } else if (this.mode === 'practice') {
       var dr = YG.getPracticeDrill ? YG.getPracticeDrill(this.practiceDrill) : null;
       tags.push({ text: '特訓・' + (dr ? dr.name : '綜合'), cls: 'is-mod' });
@@ -114,7 +128,73 @@
   };
 
   CombatGame.prototype.hasRushBuff = function (id) {
-    return this.mode === 'rush' && this.rushBuffs.indexOf(id) !== -1;
+    return (this.mode === 'rush' || this.mode === 'endless') && this.rushBuffs.indexOf(id) !== -1;
+  };
+
+  CombatGame.prototype.resetEndlessRun = function () {
+    this.rushBuffs = [];
+    this.buffTimers = {};
+    this.endlessMilestoneCount = 0;
+    this.endlessBonusNiao = 0;
+    this.endlessChallenge = null;
+    this.endlessChallengeDone = 0;
+    this.endlessChallengeProgress = 0;
+    this.endlessNoHitCount = 0;
+    this.endlessMilestonePending = false;
+    this.pickEndlessChallenge();
+  };
+
+  CombatGame.prototype.pickEndlessChallenge = function () {
+    var done = this.endlessChallengeDone || 0;
+    if (done >= (YG.ENDLESS_CHALLENGE_CAP || 3)) {
+      this.endlessChallenge = null;
+      return;
+    }
+    var list = YG.ENDLESS_CHALLENGES || [];
+    if (!list.length) {
+      this.endlessChallenge = null;
+      return;
+    }
+    var prevId = this.endlessChallenge ? this.endlessChallenge.id : '';
+    var pool = list.filter(function (c) { return c.id !== prevId; });
+    if (!pool.length) pool = list;
+    this.endlessChallenge = pool[Math.floor(Math.random() * pool.length)];
+    this.endlessChallengeProgress = 0;
+  };
+
+  CombatGame.prototype.trackEndlessChallenge = function (perfect) {
+    this.endlessNoHitCount = (this.endlessNoHitCount || 0) + 1;
+    var ch = this.endlessChallenge;
+    if (!ch) return;
+    if (ch.kind === 'perfect_streak') {
+      this.endlessChallengeProgress = perfect ? this.endlessChallengeProgress + 1 : 0;
+    } else if (ch.kind === 'no_hit') {
+      this.endlessChallengeProgress = this.endlessNoHitCount;
+    }
+    if (this.endlessChallengeProgress >= ch.target) {
+      this.endlessChallengeDone += 1;
+      YG.State.addNiaoniao(ch.reward || 1);
+      this.emitCombatEvent('endless_challenge', { id: ch.id });
+      if (this.refs.fx) {
+        this.refs.fx.spawnPopup('挑戰達成：' + ch.name, '+' + (ch.reward || 1) + ' 裊裊之音', '#c9881c');
+      }
+      this.pickEndlessChallenge();
+    }
+  };
+
+  CombatGame.prototype.tickEndlessBuffs = function () {
+    var timers = this.buffTimers || {};
+    var self = this;
+    Object.keys(timers).forEach(function (id) {
+      var def = YG.getRushBuff ? YG.getRushBuff(id) : null;
+      if (!def || def.kind !== 'timed') return;
+      timers[id] -= 1;
+      if (timers[id] <= 0) {
+        delete timers[id];
+        self.rushBuffs = self.rushBuffs.filter(function (b) { return b !== id; });
+        if (self.refs.fx) self.refs.fx.spawnPopup('心法結束', def.name, '#7a736b');
+      }
+    });
   };
 
   CombatGame.prototype.emitCombatEvent = function (eventName, payload) {
@@ -132,7 +212,7 @@
   };
 
   CombatGame.prototype.setMode = function (mode) {
-    var nextMode = (mode === 'rush' || mode === 'endless' || mode === 'practice') ? mode : 'classic';
+    var nextMode = (mode === 'endless' || mode === 'practice') ? mode : 'classic';
     this.mode = nextMode;
     this.rushBuffs = [];
     this.rushIndex = 0;
@@ -235,6 +315,7 @@
       this.endlessStages = this.getAvailableStageIds();
       this.endlessStageIdx = 0;
       this.endlessDefenses = 0;
+      this.resetEndlessRun();
       this.stage = YG.getStage(this.endlessStages[0]);
       YG.renderChibiBoss(this.refs.bossEl, this.stage.id, 'battle_boss_');
     } else if (this.mode === 'practice' && YG.getPracticeDrill) {
@@ -658,7 +739,7 @@
   };
 
   CombatGame.prototype.recordRushPerfectProgress = function () {
-    if (this.mode !== 'rush' || !this.hasRushBuff('vampiric_parry')) return;
+    if (this.mode !== 'endless' || !this.hasRushBuff('vampiric_parry')) return;
     this.rushPerfectCountSinceHeal += 1;
     if (this.rushPerfectCountSinceHeal >= 5) {
       this.rushPerfectCountSinceHeal = 0;
@@ -672,11 +753,14 @@
     }
   };
 
-  CombatGame.prototype.handleEndlessDefense = function () {
+  CombatGame.prototype.handleEndlessDefense = function (perfect) {
     this.endlessDefenses += 1;
     this.postureMax = 8;
     var step = this.endlessDefenses % 8;
     this.posture = step === 0 ? 8 : step;
+
+    this.tickEndlessBuffs();
+    this.trackEndlessChallenge(Boolean(perfect));
 
     if (step === 0 && this.endlessStages.length > 0) {
       this.endlessStageIdx = (this.endlessStageIdx + 1) % this.endlessStages.length;
@@ -694,6 +778,87 @@
     }
     this.emitHud();
     this.finishCurrentAttack();
+
+    var every = YG.ENDLESS_MILESTONE_EVERY || 4;
+    if (this.endlessDefenses % every === 0 && !this.endlessMilestonePending) {
+      this.endlessMilestonePending = true;
+      this.attackQueue = [];
+      this.restTimerMs = Math.max(this.restTimerMs, 1100);
+      var self = this;
+      this.setTimer(function () {
+        self.openEndlessMilestone();
+      }, 380);
+    }
+  };
+
+  CombatGame.prototype.openEndlessMilestone = function () {
+    this.endlessMilestonePending = false;
+    if (this.state !== 'fighting' || this.mode !== 'endless') return;
+    var n = this.endlessDefenses;
+    var notes = [];
+
+    if (n % 8 === 0 && (this.endlessBonusNiao || 0) < (YG.ENDLESS_MILESTONE_NIAO_CAP || 10)) {
+      YG.State.addNiaoniao(2);
+      this.endlessBonusNiao = (this.endlessBonusNiao || 0) + 2;
+      notes.push('里程碑獎勵 +2 裊裊之音');
+    }
+    if (n % 12 === 0 && !this.modifiers.oneHp && this.hp < this.maxHp) {
+      this.hp += 1;
+      notes.push('氣血 +1');
+    }
+
+    this.state = 'rush_buff';
+    this.clearDebuffs();
+    if (this.rafId) {
+      global.cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    if (this.refs.fx) this.refs.fx.setTelegraph(null);
+    YG.AudioFX.playVictory();
+    this.emitHud();
+    this.emitStateChange();
+    if (this.callbacks.onRushBuffOffer) {
+      this.callbacks.onRushBuffOffer({
+        mode: 'endless',
+        options: this.getRushBuffOffers(),
+        defeatedCount: n,
+        notes: notes
+      });
+    }
+  };
+
+  CombatGame.prototype.applyEndlessBuffAndResume = function (buffId) {
+    if (this.state !== 'rush_buff' || this.mode !== 'endless') return;
+    var def = buffId && YG.getRushBuff ? YG.getRushBuff(buffId) : null;
+    if (def) {
+      if (def.kind === 'instant') {
+        if (!this.modifiers.oneHp) {
+          if (this.maxHp < 5) this.maxHp += 1;
+          this.hp = Math.min(this.maxHp, this.hp + 2);
+        }
+      } else {
+        if (this.rushBuffs.indexOf(buffId) === -1) this.rushBuffs.push(buffId);
+        this.buffTimers = this.buffTimers || {};
+        this.buffTimers[buffId] = def.kind === 'charge' ? 1 : def.duration;
+      }
+      if (this.refs.fx) {
+        this.refs.fx.spawnPopup('習得心法', def.name, '#7c62e3');
+      }
+    }
+    this.state = 'fighting';
+    this.activeAttack = null;
+    this.attackQueue = [];
+    this.restTimerMs = 800;
+    this.lastTs = performance.now();
+    this.emitHud();
+    this.emitStateChange();
+    this.loop();
+  };
+
+  CombatGame.prototype.consumeBuffCharge = function (id) {
+    if (this.mode !== 'endless' || !this.buffTimers || !(id in this.buffTimers)) return;
+    delete this.buffTimers[id];
+    this.rushBuffs = this.rushBuffs.filter(function (b) { return b !== id; });
   };
 
   CombatGame.prototype.getRushBuffOffers = function () {
@@ -788,6 +953,10 @@
     this.hp = Math.max(0, this.hp - 1);
     this.combo = 0;
     this.counterBoost = false;
+    this.endlessNoHitCount = 0;
+    if (this.endlessChallenge) {
+      this.endlessChallengeProgress = 0;
+    }
     this.missCount += 1;
     this.posture = Math.max(0, this.posture - 8);
 
@@ -935,7 +1104,7 @@
       this.recordRushPerfectProgress();
       this.emitHud();
       if (this.mode === 'endless') {
-        this.handleEndlessDefense();
+        this.handleEndlessDefense(true);
       } else if (this.mode === 'practice') {
         this.finishCurrentAttack();
       } else {
@@ -1017,9 +1186,14 @@
         this.hitStopMs = 55;
         var hasRescueCounter = this.hasRushBuff('rescue_counter');
         if (hasRescueCounter) {
+          this.consumeBuffCharge('rescue_counter');
+        }
+        if (hasRescueCounter) {
           this.combo += 1;
           this.maxCombo = Math.max(this.maxCombo, this.combo);
-          this.posture = Math.min(this.postureMax, this.posture + this.postureMax * 0.18);
+          if (this.mode !== 'endless') {
+            this.posture = Math.min(this.postureMax, this.posture + this.postureMax * 0.18);
+          }
         } else {
           this.combo = 0; // survival only: resets combo, zero posture gain
         }
@@ -1038,7 +1212,7 @@
           );
         }
         this.emitHud();
-        if (hasRescueCounter) {
+        if (hasRescueCounter && this.mode !== 'endless') {
           this.checkPostureBreak();
         } else {
           this.finishCurrentAttack();
@@ -1099,7 +1273,7 @@
         this.recordRushPerfectProgress();
         this.emitHud();
         if (this.mode === 'endless') {
-          this.handleEndlessDefense();
+          this.handleEndlessDefense(true);
         } else {
           this.finishCurrentAttack();
         }

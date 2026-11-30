@@ -3,6 +3,12 @@
 
   var YG = (global.YanyunGame = global.YanyunGame || {});
   var STORAGE_KEY = 'yanyun_xieshi_v1';
+  var SYNTH_COST = 15;
+  var CLEAR_GIFT_AMOUNT = 10;
+  var CLEAR_GIFT_STAGES = ['stage1', 'stage2', 'stage_jiangnan', 'stage3'];
+  YG.SYNTH_COST = SYNTH_COST;
+  YG.CLEAR_GIFT_AMOUNT = CLEAR_GIFT_AMOUNT;
+  YG.CLEAR_GIFT_STAGES = CLEAR_GIFT_STAGES;
 
   function defaultStats() {
     return {
@@ -28,6 +34,7 @@
       unlockedAchievements: [],
       claimedAchievements: [],
       equippedTitle: '',
+      clearGiftClaimed: false,
       stats: defaultStats()
     };
   }
@@ -48,6 +55,7 @@
       unlockedAchievements: data.unlockedAchievements.slice(),
       claimedAchievements: data.claimedAchievements.slice(),
       equippedTitle: data.equippedTitle,
+      clearGiftClaimed: data.clearGiftClaimed,
       stats: Object.assign({}, data.stats)
     };
   }
@@ -107,6 +115,7 @@
     if (typeof raw.equippedTitle === 'string' && base.unlockedAchievements.indexOf(raw.equippedTitle) !== -1) {
       base.equippedTitle = raw.equippedTitle;
     }
+    base.clearGiftClaimed = raw.clearGiftClaimed === true;
     if (raw.stats && typeof raw.stats === 'object') {
       var st = defaultStats();
       Object.keys(st).forEach(function (k) {
@@ -166,14 +175,14 @@
     },
 
     canSynthesize: function () {
-      return data.niaoniao >= 10;
+      return data.niaoniao >= SYNTH_COST;
     },
 
     synthesizeWithResult: function (bayinqiaoGain, refundNiaoniao) {
-      if (data.niaoniao < 10) return { ok: false, reason: 'insufficient_niaoniao' };
+      if (data.niaoniao < SYNTH_COST) return { ok: false, reason: 'insufficient_niaoniao' };
       var gain = Math.max(1, Math.floor(bayinqiaoGain || 1));
       var refund = Math.max(0, Math.floor(refundNiaoniao || 0));
-      data.niaoniao = data.niaoniao - 10 + refund;
+      data.niaoniao = data.niaoniao - SYNTH_COST + refund;
       data.bayinqiao += gain;
       this.save();
       notify('synthesize');
@@ -242,7 +251,7 @@
         data.clearedStages.push(stageId);
       }
 
-      var gradeBonus = grade === '甲' ? 3 : grade === '乙' ? 1 : 0;
+      var gradeBonus = grade === '甲' ? 2 : grade === '乙' ? 1 : 0;
       var firstBonus = firstClear ? stage.firstClearBonus : 0;
       var mult = typeof rewardMult === 'number' && rewardMult >= 1 ? rewardMult : 1;
       var rawTotal = stage.baseReward + gradeBonus + firstBonus;
@@ -254,10 +263,21 @@
       }
 
       data.niaoniao += reward;
+
+      var clearGift = 0;
+      if (!data.clearGiftClaimed && CLEAR_GIFT_STAGES.every(function (id) {
+        return data.clearedStages.indexOf(id) !== -1;
+      })) {
+        data.clearGiftClaimed = true;
+        data.niaoniao += CLEAR_GIFT_AMOUNT;
+        clearGift = CLEAR_GIFT_AMOUNT;
+      }
+
       this.save();
       notify('stage_clear');
 
       return {
+        clearGift: clearGift,
         reward: reward,
         baseReward: stage.baseReward,
         gradeBonus: gradeBonus,
@@ -266,20 +286,6 @@
         rewardMult: mult,
         totalNiaoniao: data.niaoniao
       };
-    },
-
-    grantDemoPack: function () {
-      data.niaoniao += 10;
-      this.save();
-      notify('demo_pack');
-      return data.niaoniao;
-    },
-
-    grantLuxuryDemoPack: function () {
-      data.bayinqiao += 5;
-      this.save();
-      notify('luxury_demo_pack');
-      return data.bayinqiao;
     },
 
     resetProgress: function () {
@@ -384,7 +390,7 @@
       if (score > (data.bestScores.endless || 0)) {
         data.bestScores.endless = score;
       }
-      var reward = totalDefenses >= 4 ? Math.max(1, Math.floor(totalDefenses / 4)) : 0;
+      var reward = totalDefenses >= 6 ? Math.floor(totalDefenses / 6) : 0;
       if (reward > 0) {
         data.niaoniao += reward;
       }

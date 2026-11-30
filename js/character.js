@@ -639,7 +639,7 @@
   function buildFrontArmAndWeapon(p, outfit) {
     var guardColor = outfit.palette.gold;
     var gemColor = outfit.palette.accent;
-    var ornateWingGuard = outfit.cost >= 3;
+    var ornateWingGuard = outfit.cost >= 9;
 
     return [
       '<g class="chibi-arm-weapon">',

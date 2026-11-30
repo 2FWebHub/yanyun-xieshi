@@ -3,48 +3,86 @@
 
   var YG = (global.YanyunGame = global.YanyunGame || {});
 
+  // 無盡連破戰間心法：kind = timed(固定人數) / charge(一次性) / instant(立即生效)
   var RUSH_BUFFS = [
     {
       id: 'heal_up',
       name: '回春心法',
-      tag: '氣血恢復',
-      desc: '立即回復 2 顆氣血，並使最大氣血上限 +1（絕境一血詞條除外）。',
+      tag: '立即生效',
+      desc: '立即回復 2 顆氣血，並使最大氣血上限 +1（最高 5 顆，絕境一血詞條除外）。',
+      kind: 'instant',
+      duration: 0,
       repeatable: true
     },
     {
       id: 'posture_boost',
       name: '破軍劍意',
-      tag: '架勢壓制',
-      desc: '每次「一念卸勢」累積的敵人架勢值額外提升 28%。',
+      tag: '持續 4 人',
+      desc: '接下來 4 次成功防禦內，「一念卸勢」的連破增益額外提升 28%。',
+      kind: 'timed',
+      duration: 4,
       repeatable: false
     },
     {
       id: 'counter_amp',
       name: '蓄勢雷霆',
-      tag: '閃反爆發',
-      desc: '金光完美閃避後的「蓄勢增傷」倍率提升至 1.85×。',
+      tag: '持續 4 人',
+      desc: '接下來 4 次成功防禦內，金光完美閃避後的「蓄勢增傷」倍率提升至 1.85×。',
+      kind: 'timed',
+      duration: 4,
       repeatable: false
     },
     {
       id: 'wide_window',
       name: '心眼通明',
-      tag: '判定強化',
-      desc: '完美與普通卸勢、閃避的判定時機視窗各放寬 +18ms。',
+      tag: '持續 4 人',
+      desc: '接下來 4 次成功防禦內，完美與普通卸勢、閃避的判定時機視窗各放寬 +18ms。',
+      kind: 'timed',
+      duration: 4,
       repeatable: false
     },
     {
       id: 'rescue_counter',
       name: '險中求勝',
-      tag: '絕處反擊',
-      desc: '看破追擊時達成「千鈞險避」保留當前連破數，並反扣敵人 18% 架勢。',
+      tag: '一次性',
+      desc: '下一次「千鈞險避」成功時保留當前連破數，用完即消失。',
+      kind: 'charge',
+      duration: 0,
       repeatable: false
     },
     {
       id: 'vampiric_parry',
       name: '浴血回氣',
-      tag: '續戰秘訣',
-      desc: '連戰期間每累計達成 5 次「完美卸勢」或「極限閃避」，自動回復 1 顆氣血。',
+      tag: '持續 6 人',
+      desc: '接下來 6 次成功防禦內，每累計 5 次「完美卸勢」或「極限閃避」自動回復 1 顆氣血。',
+      kind: 'timed',
+      duration: 6,
       repeatable: false
+    }
+  ];
+
+  var RUSH_BUFF_MAP = {};
+  RUSH_BUFFS.forEach(function (b) {
+    RUSH_BUFF_MAP[b.id] = b;
+  });
+
+  // 無盡連破：每局隨機「挑戰條件」，完成給一次性獎勵（每局上限 ENDLESS_CHALLENGE_CAP 次）
+  var ENDLESS_CHALLENGES = [
+    {
+      id: 'perfect5',
+      kind: 'perfect_streak',
+      name: '連 5 完美',
+      target: 5,
+      reward: 1,
+      desc: '連續 5 次完美防禦（完美卸勢或極限閃避）。'
+    },
+    {
+      id: 'nohit6',
+      kind: 'no_hit',
+      name: '6 防不傷',
+      target: 6,
+      reward: 1,
+      desc: '連續 6 次成功防禦且不受傷。'
     }
   ];
 
@@ -189,9 +227,9 @@
     },
     {
       id: 'rush_champion',
-      name: '連戰稱雄',
+      name: '連破稱雄',
       title: '連斬江湖客',
-      desc: '完成一輪完整的「車輪連戰」挑戰。',
+      desc: '在「無盡連破」單場達成 12 次以上成功防禦。',
       rewardType: 'bayinqiao',
       rewardAmount: 1
     },
@@ -232,6 +270,13 @@
   });
 
   YG.RUSH_BUFFS = RUSH_BUFFS;
+  YG.ENDLESS_CHALLENGES = ENDLESS_CHALLENGES;
+  YG.ENDLESS_CHALLENGE_CAP = 3;
+  YG.ENDLESS_MILESTONE_EVERY = 4;
+  YG.ENDLESS_MILESTONE_NIAO_CAP = 10;
+  YG.getRushBuff = function (id) {
+    return RUSH_BUFF_MAP[id] || null;
+  };
   YG.PRACTICE_DRILLS = PRACTICE_DRILLS;
   YG.ACHIEVEMENTS = ACHIEVEMENTS;
   YG.ACHIEVEMENT_MAP = ACHIEVEMENT_MAP;

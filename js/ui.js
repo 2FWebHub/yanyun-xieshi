@@ -179,8 +179,6 @@
       trialStrikeBtn: document.getElementById('trial-strike-btn'),
       synthesizeBtn: document.getElementById('synthesize-btn'),
       ritualStatusMsg: document.getElementById('ritual-status-msg'),
-      demoPackBtn: document.getElementById('demo-pack-btn'),
-      luxuryDemoBtn: document.getElementById('luxury-demo-btn'),
       resetProgressBtn: document.getElementById('reset-progress-btn'),
 
       // Wardrobe
@@ -380,22 +378,6 @@
       self.handleSynthesize();
     });
 
-    this.dom.demoPackBtn.addEventListener('click', function () {
-      YG.AudioFX.unlock();
-      YG.AudioFX.playEquip();
-      YG.State.grantDemoPack();
-      self.dom.ritualStatusMsg.textContent = '已領取試玩禮包！獲得 10 枚裊裊之音，可立即合成八音竅。';
-    });
-
-    if (this.dom.luxuryDemoBtn) {
-      this.dom.luxuryDemoBtn.addEventListener('click', function () {
-        YG.AudioFX.unlock();
-        YG.AudioFX.playSynthesizeReveal();
-        YG.State.grantLuxuryDemoPack();
-        self.dom.ritualStatusMsg.textContent = '已獲得 5 顆八音竅！可前往霓裳衣櫥自由兌換華品至至臻神品時裝。';
-      });
-    }
-
     this.dom.resetProgressBtn.addEventListener('click', function () {
       YG.AudioFX.playUiClick();
       var snap = YG.State.resetProgress();
@@ -584,10 +566,10 @@
   UIController.prototype.syncFromState = function (snap) {
     this.dom.hudNiaoniao.textContent = String(snap.niaoniao);
     this.dom.hudBayinqiao.textContent = String(snap.bayinqiao);
-    this.dom.pillNiaoniao.classList.toggle('is-ready', snap.niaoniao >= 10);
+    this.dom.pillNiaoniao.classList.toggle('is-ready', snap.niaoniao >= YG.SYNTH_COST);
     this.dom.soundToggleLabel.textContent = snap.soundEnabled ? '音律：開' : '音律：關';
 
-    var canSynth = snap.niaoniao >= 10;
+    var canSynth = snap.niaoniao >= YG.SYNTH_COST;
     var lowestLockedCost = Infinity;
     YG.OUTFITS.forEach(function (o) {
       if (snap.unlockedOutfits.indexOf(o.id) === -1 && o.cost < lowestLockedCost) {
@@ -779,7 +761,7 @@
       } else if (mode === 'endless') {
         this.dom.overlayStageBadge.textContent = '無盡生存・百刃修羅';
         this.dom.overlayBossTitle.textContent = '無盡連破・極限試煉';
-        this.dom.overlayStageDesc.textContent = '3 顆氣血踏入無盡幻陣！每 8 次防禦輪換強敵且攻速節節攀升，每防禦 4 招轉化為裊裊之音獎勵！';
+        this.dom.overlayStageDesc.textContent = '3 顆氣血踏入無盡幻陣！每 8 次防禦輪換強敵且攻速節節攀升；每防禦 4 招可從三道心法擇一（固定人數生效），每 6 招轉化為 1 枚裊裊之音，另有隨機挑戰條件可得額外獎勵！';
         this.dom.startBattleBtn.textContent = '踏入修羅陣';
       } else if (mode === 'practice') {
         var drill = YG.getPracticeDrill ? YG.getPracticeDrill(this.combat.practiceDrill) : null;
@@ -819,9 +801,9 @@
   UIController.prototype.renderRushBuffOffer = function (offerData) {
     if (!this.dom.rushBuffGrid) return;
     var self = this;
-    this.dom.rushBuffProgress.textContent = '連戰進度 ' + offerData.defeatedCount + ' / ' + offerData.totalStages + ' 勝';
-    this.dom.rushBuffDesc.textContent =
-      '已擊破「' + offerData.defeatedStage.bossName + '」！擇一道心法迎戰下一陣「' + offerData.nextStage.name + '・' + offerData.nextStage.bossName + '」：';
+    this.dom.rushBuffProgress.textContent = '無盡里程碑・已防禦 ' + offerData.defeatedCount + ' 招';
+    var noteText = offerData.notes && offerData.notes.length ? '（' + offerData.notes.join('、') + '）' : '';
+    this.dom.rushBuffDesc.textContent = '擇一道心法繼續迎戰' + noteText + '：持續型心法以「成功防禦人數」計算，用完即失效。';
 
     this.dom.rushBuffGrid.innerHTML = offerData.options.map(function (b) {
       return [
@@ -838,7 +820,7 @@
         e.stopPropagation();
         YG.AudioFX.unlock();
         YG.AudioFX.playEquip();
-        self.combat.applyRushBuffAndContinue(card.dataset.buffId);
+        self.combat.applyEndlessBuffAndResume(card.dataset.buffId);
       });
     });
   };
@@ -865,10 +847,15 @@
       if (r.gradeBonus > 0) parts.push(summary.grade + '等 +' + r.gradeBonus);
       if (r.firstBonus > 0) parts.push('首通 +' + r.firstBonus);
       if (r.rewardMult > 1) parts.push('詞條倍率 ×' + r.rewardMult.toFixed(1));
+      if (r.clearGift > 0) parts.push('🎁 豪華通關禮包 +' + r.clearGift);
       this.dom.vicRewardDetail.textContent = parts.join(' ｜ ') + '（目前共 ' + r.totalNiaoniao + ' 枚）';
+      if (r.clearGift > 0) {
+        this.dom.vicReward.textContent = '+' + (r.reward + r.clearGift) + ' 裊裊之音';
+        this.showToast('🎁 首次通過 4 關江湖試煉！獲得豪華通關禮包：' + r.clearGift + ' 枚裊裊之音');
+      }
     }
 
-    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= 10 ? '集滿 10 枚！前往合成八音竅' : '前往和鳴合竅';
+    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= YG.SYNTH_COST ? '集滿 ' + YG.SYNTH_COST + ' 枚！前往合成八音竅' : '前往和鳴合竅';
   };
 
   UIController.prototype.renderEndlessFinish = function (summary) {
@@ -885,8 +872,8 @@
 
     this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
     this.dom.vicRewardDetail.textContent =
-      '每 4 次成功防禦獲 1 枚裊裊（目前共 ' + r.totalNiaoniao + ' 枚）';
-    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= 10 ? '集滿 10 枚！前往合成八音竅' : '前往和鳴合竅';
+      '每 6 次成功防禦獲 1 枚裊裊（目前共 ' + r.totalNiaoniao + ' 枚）；局內里程碑與挑戰獎勵已即時入帳';
+    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= YG.SYNTH_COST ? '集滿 ' + YG.SYNTH_COST + ' 枚！前往合成八音竅' : '前往和鳴合竅';
   };
 
   UIController.prototype.renderDefeatOverlay = function (summary) {
@@ -901,26 +888,26 @@
   };
 
   UIController.prototype.renderRitualView = function (snap) {
-    this.dom.ritualNiaoniaoCount.textContent = snap.niaoniao + ' / 10';
+    this.dom.ritualNiaoniaoCount.textContent = snap.niaoniao + ' / ' + YG.SYNTH_COST;
     this.dom.ritualBayinqiaoCount.textContent = String(snap.bayinqiao);
 
-    var filledCount = Math.min(10, snap.niaoniao);
+    var filledCount = Math.min(YG.SYNTH_COST, snap.niaoniao);
     var slotsHtml = [];
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < YG.SYNTH_COST; i++) {
       slotsHtml.push('<span class="ritual-slot-pip' + (i < filledCount ? ' is-filled' : '') + '"></span>');
     }
     this.dom.ritualSlots.innerHTML = slotsHtml.join('');
 
     if (!this.isSynthesizing && !this.isTrialActive) {
       this.ritualFx.setPreviewCount(snap.niaoniao);
-      var ready = snap.niaoniao >= 10;
+      var ready = snap.niaoniao >= YG.SYNTH_COST;
       this.dom.synthesizeBtn.disabled = !ready;
       if (this.dom.trialStartBtn) {
         this.dom.trialStartBtn.disabled = !ready;
       }
 
       if (ready && this.dom.ritualStatusMsg.textContent.indexOf('八音竅') === -1 && this.dom.ritualStatusMsg.textContent.indexOf('試煉') === -1) {
-        this.dom.ritualStatusMsg.textContent = '已集滿 10 枚裊裊之音！可選「天音試煉」拚雙倍，或點「穩健合鳴」直接合成。';
+        this.dom.ritualStatusMsg.textContent = '已集滿 15 枚裊裊之音！可選「天音試煉」拚雙倍，或點「穩健合鳴」直接合成。';
       }
     }
   };
@@ -934,7 +921,7 @@
   UIController.prototype.handleStartTrial = function () {
     if (this.isSynthesizing || this.isTrialActive) return;
     var snap = YG.State.get();
-    if (snap.niaoniao < 10) return;
+    if (snap.niaoniao < YG.SYNTH_COST) return;
 
     var self = this;
     YG.AudioFX.unlock();
@@ -980,7 +967,7 @@
           self.grantAchievement('ritual_crit');
         } else if (summary.tier === 'upper') {
           self.dom.ritualStatusMsg.textContent =
-            '🎵 上品共鳴！（命中 ' + summary.hits + '/6）獲得「八音竅」×1 ＋ 返還 3 枚裊裊之音！';
+            '🎵 上品共鳴！（命中 ' + summary.hits + '/6）獲得「八音竅」×1 ＋ 返還 2 枚裊裊之音！';
         } else {
           self.dom.ritualStatusMsg.textContent =
             '🛡️ 穩健保底（命中 ' + summary.hits + '/6）：仍成功凝練「八音竅」×1！';
@@ -993,7 +980,7 @@
   UIController.prototype.handleSynthesize = function () {
     if (this.isSynthesizing || this.isTrialActive) return;
     var snap = YG.State.get();
-    if (snap.niaoniao < 10) return;
+    if (snap.niaoniao < YG.SYNTH_COST) return;
 
     var self = this;
     YG.AudioFX.unlock();
@@ -1219,9 +1206,10 @@
       if (payload.oneHp && payload.hpLeft >= 1) {
         this.grantAchievement('one_hp_hero');
       }
-    } else if (eventName === 'rush_victory') {
-      this.grantAchievement('rush_champion');
     } else if (eventName === 'endless_finish') {
+      if (payload.totalDefenses >= 12) {
+        this.grantAchievement('rush_champion');
+      }
       if (payload.totalDefenses >= 25 || payload.maxCombo >= 20) {
         this.grantAchievement('endless_25');
       }
