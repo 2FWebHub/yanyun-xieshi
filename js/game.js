@@ -31,6 +31,7 @@
     this.whiffLockUntil = 0;
     this.lastSuccessDefenseTs = 0;
     this.punishMode = 'none'; // 'none' | 'rescue' | 'doomed'
+    this.counterBoost = false;
     this.drunkMs = 0;
     this.msSinceGoodDefense = 0;
     this.lastDecayEmit = 0;
@@ -74,6 +75,7 @@
   CombatGame.prototype.getActiveTags = function () {
     var tags = [];
     if (this.phase === 2) tags.push({ text: '二階段・狂暴', cls: 'is-danger' });
+    if (this.counterBoost) tags.push({ text: '蓄勢增傷', cls: 'is-mod' });
     if (this.drunkMs > 0) tags.push({ text: '微醺晃動', cls: 'is-warn' });
     if (this.modifiers.noRing) tags.push({ text: '無環心眼', cls: 'is-mod' });
     if (this.modifiers.strict) tags.push({ text: '嚴苛判定', cls: 'is-mod' });
@@ -97,6 +99,7 @@
   CombatGame.prototype.clearDebuffs = function () {
     this.drunkMs = 0;
     this.punishMode = 'none';
+    this.counterBoost = false;
     if (this.refs.arenaEl) {
       this.refs.arenaEl.classList.remove('is-drunk', 'is-sandstorm', 'is-taixu-phase2');
     }
@@ -155,6 +158,7 @@
     this.whiffLockUntil = 0;
     this.lastSuccessDefenseTs = 0;
     this.punishMode = 'none';
+    this.counterBoost = false;
     this.msSinceGoodDefense = 0;
     this.activeAttack = null;
     this.attackQueue = [];
@@ -479,6 +483,7 @@
   CombatGame.prototype.handlePlayerHit = function (customMsg) {
     this.hp = Math.max(0, this.hp - 1);
     this.combo = 0;
+    this.counterBoost = false;
     this.missCount += 1;
     this.posture = Math.max(0, this.posture - 8);
 
@@ -596,16 +601,21 @@
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       this.perfectCount += 1;
 
-      var mult = atk.type === 'red' ? 1.35 : 1.15;
+      var boosted = this.counterBoost;
+      this.counterBoost = false;
+      var mult = (atk.type === 'red' ? 1.35 : 1.15) * (boosted ? 1.35 : 1);
       this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * mult);
-      this.score += Math.round((150 + this.combo * 25) * (atk.type === 'normal' ? 1 : 1.35));
+      this.score += Math.round((150 + this.combo * 25) * (atk.type === 'normal' ? 1 : 1.35) * (boosted ? 1.2 : 1));
 
       YG.AudioFX.playParry('perfect');
       YG.setChibiState(this.refs.heroineEl, 'slash', 320);
       YG.setBossState(this.refs.bossEl, 'staggered', 360);
       if (this.refs.fx) {
         this.refs.fx.spawnParryBurst('perfect', outfit);
-        this.refs.fx.spawnPopup('完美卸勢', this.combo > 1 ? this.combo + ' 連破' : '', '#c9881c');
+        var perfSub = boosted
+          ? (this.combo > 1 ? this.combo + ' 連破・順勢破勢！' : '順勢破勢！')
+          : (this.combo > 1 ? this.combo + ' 連破' : '');
+        this.refs.fx.spawnPopup('完美卸勢', perfSub, '#c9881c');
       }
       this.triggerArenaShake(false);
       this.emitHud();
@@ -619,7 +629,9 @@
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       this.goodCount += 1;
 
-      this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 0.78);
+      var goodBoosted = this.counterBoost;
+      this.counterBoost = false;
+      this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 0.78 * (goodBoosted ? 1.35 : 1));
       this.score += 90 + this.combo * 15;
 
       YG.AudioFX.playParry('good');
@@ -627,7 +639,7 @@
       YG.setBossState(this.refs.bossEl, 'staggered', 260);
       if (this.refs.fx) {
         this.refs.fx.spawnParryBurst('good', outfit);
-        this.refs.fx.spawnPopup('卸勢', '', '#2e4a52');
+        this.refs.fx.spawnPopup('卸勢', goodBoosted ? '順勢破勢！' : '', '#2e4a52');
       }
       this.emitHud();
       this.checkPostureBreak();
@@ -720,20 +732,17 @@
         this.combo += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.perfectCount += 1;
-
-        this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 1.45);
+        this.counterBoost = true;
         this.score += Math.round((190 + this.combo * 30) * 1.3);
 
         YG.AudioFX.playDodge('perfect');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 380);
-        YG.setBossState(this.refs.bossEl, 'staggered', 360);
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
-          this.refs.fx.spawnPopup('極限閃避！', this.combo > 1 ? this.combo + ' 連破' : '', '#1f8f8c');
+          this.refs.fx.spawnPopup('極限閃避！', '下擊卸勢破勢↑', '#1f8f8c');
         }
-        this.triggerArenaShake(false);
         this.emitHud();
-        this.checkPostureBreak();
+        this.finishCurrentAttack();
       } else if (absDelta <= win.goodWin + 15) {
         atk.resolved = true;
         this.lastSuccessDefenseTs = now;
@@ -742,19 +751,16 @@
         this.combo += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.goodCount += 1;
-
-        this.posture = Math.min(this.postureMax, this.posture + atk.postureGain * 0.85);
         this.score += 110 + this.combo * 15;
 
         YG.AudioFX.playDodge('good');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 320);
-        YG.setBossState(this.refs.bossEl, 'staggered', 240);
         if (this.refs.fx) {
           this.refs.fx.spawnDodgeBurst(outfit);
-          this.refs.fx.spawnPopup('閃避反擊', '', '#2e7d7b');
+          this.refs.fx.spawnPopup('閃身避過', '', '#2e7d7b');
         }
         this.emitHud();
-        this.checkPostureBreak();
+        this.finishCurrentAttack();
       } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
         this.startPunishRush('dodge_whiff');
       } else {
@@ -766,7 +772,7 @@
       return;
     }
 
-    // Dodging normal/red attacks avoids damage safely with minor posture gain
+    // Dodging normal/red attacks avoids damage safely without reducing enemy posture
     if (absDelta <= win.goodWin) {
       atk.resolved = true;
       this.lastSuccessDefenseTs = now;
@@ -774,7 +780,6 @@
       this.combo += 1;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       this.goodCount += 1;
-      this.posture = Math.min(this.postureMax, this.posture + 8);
       this.score += 65 + this.combo * 10;
 
       YG.AudioFX.playDodge('good');
@@ -784,7 +789,7 @@
         this.refs.fx.spawnPopup('身法閃避', '', '#2e4a52');
       }
       this.emitHud();
-      this.checkPostureBreak();
+      this.finishCurrentAttack();
     } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
       this.startPunishRush('dodge_whiff');
     } else {
