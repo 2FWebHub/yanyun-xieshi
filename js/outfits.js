@@ -268,8 +268,8 @@
       stars: 2,
       baseReward: 6,
       firstClearBonus: 4,
-      postureMax: 135,
-      postureDecayPerSec: 7,
+      postureMax: 155,
+      postureDecayPerSec: 8,
       phases: 1,
       drunkOnHit: true,
       sandstormPhase2: false,
@@ -277,18 +277,22 @@
       desc: '醉步虛實難測！含「頓拍虛招」騙反，受擊將陷入 3 秒微醺晃動。',
       patterns: [
         [
-          { type: 'normal', windupMs: 780, postureGain: 18 },
-          { type: 'red', windupMs: 620, postureGain: 28 }
+          { type: 'normal', windupMs: 670, postureGain: 16 },
+          { type: 'red', windupMs: 530, postureGain: 26 }
         ],
-        [{ type: 'gold', windupMs: 980, postureGain: 38 }],
-        [{ type: 'normal', windupMs: 820, postureGain: 28, feint: true, feintPauseMs: 260 }],
+        [{ type: 'gold', windupMs: 840, postureGain: 34 }],
+        [{ type: 'normal', windupMs: 700, postureGain: 25, feint: true, feintPauseMs: 225 }],
         [
-          { type: 'normal', windupMs: 820, postureGain: 20 },
-          { type: 'gold', windupMs: 740, postureGain: 32 }
+          { type: 'normal', windupMs: 700, postureGain: 18 },
+          { type: 'gold', windupMs: 630, postureGain: 28 }
         ],
-        [{ type: 'red', windupMs: 760, postureGain: 30, feint: true, feintPauseMs: 240 }]
+        [{ type: 'red', windupMs: 650, postureGain: 27, feint: true, feintPauseMs: 210 }],
+        [
+          { type: 'red', windupMs: 640, postureGain: 24, feint: true, feintPauseMs: 210 },
+          { type: 'normal', windupMs: 490, postureGain: 18 }
+        ]
       ],
-      restBetweenPatternsMs: [640, 900]
+      restBetweenPatternsMs: [540, 760]
     },
     {
       id: 'stage_jiangnan',
@@ -299,10 +303,10 @@
       stars: 3,
       baseReward: 8,
       firstClearBonus: 4,
-      postureMax: 152,
-      phase2PostureMax: 188,
-      phase2SpeedMult: 1.16,
-      postureDecayPerSec: 9.5,
+      postureMax: 164,
+      phase2PostureMax: 203,
+      phase2SpeedMult: 1.20,
+      postureDecayPerSec: 10.5,
       phases: 2,
       drunkOnHit: false,
       sandstormPhase2: false,
@@ -311,56 +315,56 @@
       desc: '畫舫煙雨中的瀟灑公子！以摺扇開合變換快慢節奏，專精「展扇緩拍」、「合扇疾踢」與連綿踢擊，二階段將迎來煙雨疾影！',
       patterns: [
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 660, postureGain: 16, chainGapMs: 115 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 510, postureGain: 25 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 610, postureGain: 15, chainGapMs: 105 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 470, postureGain: 24 }
         ],
         [
-          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 960, postureGain: 26, chainGapMs: 110 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 460, postureGain: 20 }
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 900, postureGain: 25, chainGapMs: 100 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 430, postureGain: 19 }
         ],
         [
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 640, postureGain: 22, chainGapMs: 125 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 620, postureGain: 28 }
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 595, postureGain: 21, chainGapMs: 115 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 575, postureGain: 27 }
         ],
         [
-          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 1000, postureGain: 28, chainGapMs: 120 },
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 520, postureGain: 26 }
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 935, postureGain: 27, chainGapMs: 110 },
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 480, postureGain: 25 }
         ],
         [
-          { type: 'normal', tempo: 'slow', feint: true, feintPauseMs: 220, kick: 'kick-1', windupMs: 760, postureGain: 20, chainGapMs: 115 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 510, postureGain: 26 }
+          { type: 'normal', tempo: 'slow', feint: true, feintPauseMs: 210, kick: 'kick-1', windupMs: 710, postureGain: 19, chainGapMs: 105 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 470, postureGain: 25 }
         ]
       ],
       phase2Patterns: [
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 580, postureGain: 16, chainGapMs: 100 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 470, postureGain: 25 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 540, postureGain: 15, chainGapMs: 92 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 435, postureGain: 24 }
         ],
         [
-          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 930, postureGain: 24, chainGapMs: 115 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 580, postureGain: 28, chainGapMs: 110 },
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 490, postureGain: 26 }
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 865, postureGain: 23, chainGapMs: 105 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 540, postureGain: 27, chainGapMs: 102 },
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 455, postureGain: 25 }
         ],
         [
-          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 640, postureGain: 28, chainGapMs: 120 },
-          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 215, kick: 'kick-2', windupMs: 830, postureGain: 28 }
+          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 595, postureGain: 27, chainGapMs: 110 },
+          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 205, kick: 'kick-2', windupMs: 770, postureGain: 27 }
         ],
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 590, postureGain: 15, chainGapMs: 100 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 450, postureGain: 16, chainGapMs: 100 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 590, postureGain: 28 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 545, postureGain: 14, chainGapMs: 92 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 415, postureGain: 15, chainGapMs: 92 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 545, postureGain: 27 }
         ],
         [
-          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 960, postureGain: 28, chainGapMs: 115 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 440, postureGain: 17, chainGapMs: 105 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 490, postureGain: 26 }
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 895, postureGain: 27, chainGapMs: 105 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 405, postureGain: 16, chainGapMs: 96 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 455, postureGain: 25 }
         ],
         [
-          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 215, kick: 'kick-1', windupMs: 790, postureGain: 24, chainGapMs: 115 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 590, postureGain: 28 }
+          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 205, kick: 'kick-1', windupMs: 735, postureGain: 23, chainGapMs: 105 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 545, postureGain: 27 }
         ]
       ],
-      restBetweenPatternsMs: [520, 740]
+      restBetweenPatternsMs: [480, 680]
     },
     {
       id: 'stage3',
