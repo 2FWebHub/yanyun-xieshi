@@ -75,6 +75,39 @@
     src.start(t0);
   }
 
+  function playSweepNoise(duration, startFreq, endFreq, q, gainPeak, delay) {
+    var ac = ensureContext();
+    if (!ac) return;
+
+    var t0 = ac.currentTime + (delay || 0);
+    var sampleCount = Math.max(256, Math.floor(ac.sampleRate * duration));
+    var buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
+    var channel = buffer.getChannelData(0);
+    for (var i = 0; i < sampleCount; i++) {
+      var env = Math.sin((Math.PI * i) / sampleCount);
+      channel[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    var src = ac.createBufferSource();
+    src.buffer = buffer;
+
+    var filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(Math.max(80, startFreq || 2600), t0);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq || 600), t0 + duration);
+    filter.Q.setValueAtTime(q || 1.4, t0);
+
+    var gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak || 0.16, t0 + Math.min(0.025, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    src.start(t0);
+  }
+
   var AudioFX = {
     unlock: function () {
       ensureContext();
@@ -97,32 +130,51 @@
       }
     },
 
+    playSwordSlash: function (intensity) {
+      if (intensity === 'strong') {
+        playSweepNoise(0.19, 4800, 650, 1.5, 0.2, 0);
+        playTone(1760.0, 'sine', 0.22, 0.08, 0.01, 1240.0);
+        playTone(1318.51, 'triangle', 0.16, 0.07, 0, 987.77);
+      } else if (intensity === 'ultimate') {
+        playSweepNoise(0.24, 5200, 520, 1.3, 0.22, 0);
+        playSweepNoise(0.26, 4400, 420, 1.2, 0.18, 0.11);
+      } else {
+        playSweepNoise(0.14, 3200, 700, 1.4, 0.14, 0);
+        playTone(1180.0, 'triangle', 0.1, 0.055, 0, 880.0);
+      }
+    },
+
     playParry: function (quality) {
       if (quality === 'perfect') {
-        // Crisp layered metallic clash + jade chime
+        // Crisp layered metallic clash + sword air sweep + jade chime
+        playSweepNoise(0.13, 3800, 1100, 1.6, 0.14, 0);
         playNoiseBurst(0.16, 3600, 1.8, 0.18, 0);
         playTone(1318.51, 'triangle', 0.28, 0.16, 0, 1046.5);
         playTone(1975.53, 'sine', 0.34, 0.11, 0.01, 1567.98);
         playTone(523.25, 'sine', 0.18, 0.1, 0);
       } else {
+        playSweepNoise(0.1, 2800, 950, 1.4, 0.1, 0);
         playNoiseBurst(0.11, 2200, 1.4, 0.12, 0);
         playTone(783.99, 'triangle', 0.15, 0.11, 0, 659.25);
       }
     },
 
     playWhiff: function () {
-      playNoiseBurst(0.09, 900, 0.8, 0.06, 0);
-      playTone(220, 'sine', 0.08, 0.04, 0, 170);
+      AudioFX.playSwordSlash('light');
     },
 
     playDodge: function (quality) {
       if (quality === 'perfect') {
-        playNoiseBurst(0.14, 2800, 1.1, 0.14, 0);
+        playSweepNoise(0.14, 620, 3100, 1.2, 0.2, 0);
+        playSweepNoise(0.15, 2400, 750, 1.1, 0.13, 0.05);
         playTone(659.25, 'sine', 0.24, 0.12, 0, 1046.5);
         playTone(1318.51, 'triangle', 0.2, 0.08, 0.02);
+      } else if (quality === 'empty') {
+        playSweepNoise(0.11, 480, 1500, 1.0, 0.12, 0);
+        playTone(330.0, 'sine', 0.08, 0.04, 0, 440.0);
       } else {
-        playNoiseBurst(0.11, 2000, 0.9, 0.1, 0);
-        playTone(523.25, 'sine', 0.14, 0.09, 0, 659.25);
+        playSweepNoise(0.16, 520, 2300, 1.1, 0.16, 0);
+        playTone(440.0, 'sine', 0.14, 0.08, 0, 659.25);
       }
     },
 
@@ -166,6 +218,7 @@
     },
 
     playUltimate: function () {
+      AudioFX.playSwordSlash('ultimate');
       playNoiseBurst(0.42, 1600, 0.7, 0.2, 0);
       playTone(261.63, 'triangle', 0.65, 0.18, 0, 130.81);
       playTone(523.25, 'sine', 0.55, 0.14, 0.06);
@@ -206,6 +259,7 @@
 
     playClashHit: function (step) {
       var note = PENTATONIC[(step + 3) % PENTATONIC.length];
+      playSweepNoise(0.11, 4200, 900, 1.5, 0.14, 0);
       playNoiseBurst(0.12, 3400, 1.8, 0.16, 0);
       playTone(note, 'triangle', 0.24, 0.15, 0, note * 1.12);
       playTone(note * 2, 'sine', 0.2, 0.08, 0.01);

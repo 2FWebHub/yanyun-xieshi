@@ -428,9 +428,9 @@
       var u = atk.elapsedMs / Math.max(1, atk.impactMs);
       var shaped = u;
       if (atk.tempo === 'slow') {
-        shaped = u <= 1 ? Math.pow(u, 1.65) : u;
+        shaped = u <= 1 ? Math.pow(u, 1.85) : u;
       } else if (atk.tempo === 'snap') {
-        shaped = u <= 1 ? Math.pow(u, 0.86) : u;
+        shaped = u <= 1 ? Math.pow(u, 0.82) : u;
       }
       return {
         visualProgress: shaped,
@@ -741,7 +741,7 @@
       } else if (rescueDelta < -earlyWin) {
         atk.allowRescueDodge = false;
         this.punishMode = 'doomed';
-        YG.AudioFX.playWhiff();
+        YG.AudioFX.playDodge('empty');
         if (this.refs.fx) {
           this.refs.fx.spawnPopup('險避過早！', '', '#c9372c');
         }
@@ -758,7 +758,7 @@
     }
 
     if (!atk || atk.resolved) {
-      YG.AudioFX.playWhiff();
+      YG.AudioFX.playDodge('empty');
       YG.setChibiState(this.refs.heroineEl, 'dodge', 240);
       this.whiffLockUntil = now + win.whiffLockMs;
       if (this.refs.fx) this.refs.fx.spawnPopup('空閃', '', '#7a736b');
@@ -816,7 +816,7 @@
       } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
         this.startPunishRush('dodge_whiff');
       } else {
-        YG.AudioFX.playWhiff();
+        YG.AudioFX.playDodge('empty');
         YG.setChibiState(this.refs.heroineEl, 'dodge', 220);
         this.whiffLockUntil = now + win.whiffLockMs;
         if (this.refs.fx) this.refs.fx.spawnPopup('閃避過早', '', '#7a736b');
@@ -848,7 +848,7 @@
     } else if (prog.visualProgress >= 0.25 || prog.feintPaused) {
       this.startPunishRush('dodge_whiff');
     } else {
-      YG.AudioFX.playWhiff();
+      YG.AudioFX.playDodge('empty');
       YG.setChibiState(this.refs.heroineEl, 'dodge', 220);
       this.whiffLockUntil = now + win.whiffLockMs;
       if (this.refs.fx) this.refs.fx.spawnPopup('閃避過早', '', '#7a736b');

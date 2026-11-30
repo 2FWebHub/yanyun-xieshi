@@ -833,7 +833,7 @@
           ? t.allowRescueDodge ? '#19b5b0' : '#a61b1b'
           : t.type === 'red' ? '#d93829' : t.type === 'gold' ? '#e6a82e' : '#32424a';
       var isSweet = t.progress >= 0.86 && t.progress <= 1.15;
-      var baseAlpha = this.sandstormActive ? 0.48 : 1;
+      var baseAlpha = this.sandstormActive ? 0.48 : this.rainMode === 'storm' ? 0.68 : 1;
 
       ctx.save();
       ctx.globalAlpha = baseAlpha;

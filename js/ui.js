@@ -347,7 +347,7 @@
     // Wardrobe showcase pose actions
     this.dom.btnDemoSlash.addEventListener('click', function () {
       YG.AudioFX.unlock();
-      YG.AudioFX.playParry('perfect');
+      YG.AudioFX.playSwordSlash('strong');
       YG.setChibiState(self.dom.wardrobeHeroine, 'slash', 360);
       self.wardrobeFx.spawnShowcaseSlash(YG.getOutfit(self.previewOutfitId));
     });
