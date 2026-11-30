@@ -162,6 +162,8 @@
     this.rainPhase = 0;
     this.taixuPhase2 = false;
     this.taixuPhase = 0;
+    this.stunActive = false;
+    this.stunPhase = 0;
     this.clashState = null;
 
     this.resize();
@@ -216,6 +218,10 @@
 
   StageFX.prototype.setClashState = function (state) {
     this.clashState = state;
+  };
+
+  StageFX.prototype.setStunState = function (active) {
+    this.stunActive = Boolean(active);
   };
 
   StageFX.prototype.spawnMirrorFlipBurst = function () {
@@ -686,6 +692,10 @@
     if (this.taixuPhase2) {
       this.taixuPhase += 0.04 * step;
     }
+
+    if (this.stunActive) {
+      this.stunPhase += 0.1 * step;
+    }
   };
 
   StageFX.prototype.draw = function () {
@@ -1121,6 +1131,30 @@
       vGrad.addColorStop(1, 'rgba(180, 35, 30, ' + this.vignetteAlpha * 0.5 + ')');
       ctx.fillStyle = vGrad;
       ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // 6b. Stun stars orbiting heroine head
+    if (this.stunActive) {
+      var sx = w * 0.25;
+      var sy = h * 0.34;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 194, 66, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 28, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (var st = 0; st < 3; st++) {
+        var angS = this.stunPhase + (Math.PI * 2 * st) / 3;
+        var starX = sx + Math.cos(angS) * 28;
+        var starY = sy + Math.sin(angS) * 8;
+        ctx.fillStyle = st % 2 === 0 ? '#ffe066' : '#ff9f43';
+        ctx.shadowColor = '#f59f00';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(starX, starY, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 

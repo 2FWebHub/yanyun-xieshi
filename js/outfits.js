@@ -237,62 +237,117 @@
       name: '清河竹林',
       bossName: '鐵衣武師',
       bossTitle: '清河守關教頭',
+      phase2BossName: '鐵衣雙師',
+      phase2BossTitle: '清河聯手雙教頭',
       difficulty: '初入江湖',
       stars: 1,
       baseReward: 3,
       firstClearBonus: 3,
-      postureMax: 100,
-      postureDecayPerSec: 4,
-      phases: 1,
+      postureMax: 115,
+      phase2PostureMax: 145,
+      phase2SpeedMult: 1.08,
+      postureDecayPerSec: 5.5,
+      phases: 2,
       drunkOnHit: false,
       sandstormPhase2: false,
       arenaTheme: 'qinghe',
-      desc: '竹影婆娑，教頭招式沉穩有度。紅光用卸勢、金光必須改按閃避！',
+      desc: '竹影婆娑，武師招式快慢多變；二階更有同門武師躍入助陣，施展時間差夾擊與雙師合擊！',
       patterns: [
-        [{ type: 'normal', windupMs: 920, postureGain: 22 }],
-        [{ type: 'red', windupMs: 950, postureGain: 32 }],
-        [{ type: 'gold', windupMs: 1080, postureGain: 34 }],
+        [{ type: 'normal', windupMs: 780, postureGain: 20 }],
+        [{ type: 'red', windupMs: 810, postureGain: 30 }],
+        [{ type: 'gold', windupMs: 920, postureGain: 32 }],
         [
-          { type: 'normal', windupMs: 860, postureGain: 20 },
-          { type: 'normal', windupMs: 650, postureGain: 24 }
+          { type: 'normal', windupMs: 900, postureGain: 20, chainGapMs: 135 },
+          { type: 'normal', windupMs: 510, postureGain: 22 }
+        ],
+        [
+          { type: 'normal', windupMs: 580, postureGain: 18, chainGapMs: 145 },
+          { type: 'red', windupMs: 860, postureGain: 30 }
         ]
       ],
-      restBetweenPatternsMs: [780, 1050]
+      phase2Patterns: [
+        [
+          { type: 'normal', attacker: 'main', windupMs: 840, postureGain: 18, chainGapMs: 115 },
+          { type: 'red', attacker: 'ally', windupMs: 500, postureGain: 26 }
+        ],
+        [
+          { type: 'gold', attacker: 'main', windupMs: 860, postureGain: 28, chainGapMs: 125 },
+          { type: 'normal', attacker: 'ally', windupMs: 520, postureGain: 20 }
+        ],
+        [
+          { type: 'normal', attacker: 'ally', windupMs: 560, postureGain: 18, chainGapMs: 130 },
+          { type: 'red', attacker: 'main', windupMs: 740, postureGain: 28, feint: true, feintPauseMs: 210 }
+        ],
+        [{ type: 'red', attacker: 'both', windupMs: 800, postureGain: 34 }],
+        [{ type: 'gold', attacker: 'both', windupMs: 900, postureGain: 34 }],
+        [
+          { type: 'normal', attacker: 'main', windupMs: 640, postureGain: 16, chainGapMs: 120 },
+          { type: 'normal', attacker: 'ally', windupMs: 520, postureGain: 18, chainGapMs: 130 },
+          { type: 'red', attacker: 'both', windupMs: 720, postureGain: 30 }
+        ]
+      ],
+      restBetweenPatternsMs: [660, 890]
     },
     {
       id: 'stage2',
       name: '開封瓦肆',
       bossName: '醉刀客',
       bossTitle: '長街醉飲浪人',
+      phase2BossName: '飲醉狂刀',
+      phase2BossTitle: '酣飲入魔・狂醉浪客',
       difficulty: '虛實快慢',
       stars: 2,
       baseReward: 4,
       firstClearBonus: 3,
-      postureMax: 155,
-      postureDecayPerSec: 8,
-      phases: 1,
+      postureMax: 170,
+      phase2PostureMax: 205,
+      phase2SpeedMult: 1.12,
+      postureDecayPerSec: 9,
+      phases: 2,
       drunkOnHit: true,
+      stunOnHitPhase2: true,
       sandstormPhase2: false,
       arenaTheme: 'kaifeng',
-      desc: '醉步虛實難測！含「頓拍虛招」騙反，受擊將陷入 3 秒微醺晃動。',
+      desc: '醉步虛實難測！含「頓拍虛招」與微醺干擾；二階「飲醉狂刀」每擊皆附帶暈眩效果！',
       patterns: [
         [
-          { type: 'normal', windupMs: 670, postureGain: 16 },
-          { type: 'red', windupMs: 530, postureGain: 26 }
+          { type: 'normal', windupMs: 605, postureGain: 16 },
+          { type: 'red', windupMs: 480, postureGain: 26 }
         ],
-        [{ type: 'gold', windupMs: 840, postureGain: 34 }],
-        [{ type: 'normal', windupMs: 700, postureGain: 25, feint: true, feintPauseMs: 225 }],
+        [{ type: 'gold', windupMs: 755, postureGain: 34 }],
+        [{ type: 'normal', windupMs: 630, postureGain: 25, feint: true, feintPauseMs: 205 }],
         [
-          { type: 'normal', windupMs: 700, postureGain: 18 },
-          { type: 'gold', windupMs: 630, postureGain: 28 }
+          { type: 'normal', windupMs: 630, postureGain: 18 },
+          { type: 'gold', windupMs: 570, postureGain: 28 }
         ],
-        [{ type: 'red', windupMs: 650, postureGain: 27, feint: true, feintPauseMs: 210 }],
+        [{ type: 'red', windupMs: 585, postureGain: 27, feint: true, feintPauseMs: 195 }],
         [
-          { type: 'red', windupMs: 640, postureGain: 24, feint: true, feintPauseMs: 210 },
-          { type: 'normal', windupMs: 490, postureGain: 18 }
+          { type: 'red', windupMs: 575, postureGain: 24, feint: true, feintPauseMs: 195 },
+          { type: 'normal', windupMs: 445, postureGain: 18 }
         ]
       ],
-      restBetweenPatternsMs: [540, 760]
+      phase2Patterns: [
+        [
+          { type: 'normal', windupMs: 560, postureGain: 16, chainGapMs: 120 },
+          { type: 'red', windupMs: 490, postureGain: 24, feint: true, feintPauseMs: 185 }
+        ],
+        [
+          { type: 'gold', windupMs: 700, postureGain: 30, chainGapMs: 130 },
+          { type: 'red', windupMs: 510, postureGain: 26 }
+        ],
+        [
+          { type: 'red', windupMs: 560, postureGain: 24, feint: true, feintPauseMs: 190, chainGapMs: 120 },
+          { type: 'normal', windupMs: 430, postureGain: 18 },
+          { type: 'gold', windupMs: 560, postureGain: 28 }
+        ],
+        [
+          { type: 'normal', windupMs: 540, postureGain: 16, chainGapMs: 110 },
+          { type: 'normal', windupMs: 420, postureGain: 18, chainGapMs: 120 },
+          { type: 'red', windupMs: 540, postureGain: 26, feint: true, feintPauseMs: 185 }
+        ],
+        [{ type: 'gold', windupMs: 680, postureGain: 28, feint: true, feintPauseMs: 195 }]
+      ],
+      restBetweenPatternsMs: [485, 685]
     },
     {
       id: 'stage_jiangnan',

@@ -324,6 +324,153 @@
 
   var bossStateTimers = new WeakMap();
 
+  function buildStage1TwinSvg(p) {
+    return [
+      '<svg class="boss-svg boss-stage1 boss-stage1-twin" viewBox="-25 0 330 320" width="100%" height="100%" aria-label="鐵衣雙師">',
+      '  <defs>',
+      '    <linearGradient id="' + p + 'tunic" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#5d6864"/>',
+      '      <stop offset="100%" stop-color="#2b3330"/>',
+      '    </linearGradient>',
+      '    <linearGradient id="' + p + 'allyTunic" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#3c526b"/>',
+      '      <stop offset="100%" stop-color="#1d2738"/>',
+      '    </linearGradient>',
+      '    <linearGradient id="' + p + 'skin" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#f2cfb6"/>',
+      '      <stop offset="100%" stop-color="#dfb193"/>',
+      '    </linearGradient>',
+      '  </defs>',
+      '  <!-- Second Leaping-In Ally Martial Master (Back-Right) -->',
+      '  <g transform="translate(74, -4) scale(0.88)">',
+      '    <ellipse cx="132" cy="292" rx="46" ry="9" fill="#1e1b18" opacity="0.2"/>',
+      '    <g class="boss-ally-rig">',
+      '      <rect x="106" y="246" width="15" height="36" rx="4" fill="#1d212b" stroke="#26211e" stroke-width="1.8"/>',
+      '      <rect x="139" y="246" width="15" height="36" rx="4" fill="#1d212b" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M90,162 L170,162 L174,250 Q130,260 86,250 Z" fill="url(#' + p + 'allyTunic)" stroke="#26211e" stroke-width="2.2"/>',
+      '      <path d="M80,168 Q96,152 112,166 L108,184 L80,180 Z" fill="#5e6b82" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M180,168 Q164,152 148,166 L152,184 L180,180 Z" fill="#5e6b82" stroke="#26211e" stroke-width="1.8"/>',
+      '      <rect x="90" y="200" width="80" height="14" rx="4" fill="#2e4a52" stroke="#26211e" stroke-width="1.8"/>',
+      '      <circle cx="130" cy="114" r="39" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="2.2"/>',
+      '      <circle cx="130" cy="64" r="12" fill="#1c2029" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M90,104 C90,72 110,68 130,68 C150,68 170,72 170,104 L156,92 L104,92 Z" fill="#1c2029" stroke="#26211e" stroke-width="2"/>',
+      '      <rect x="90" y="88" width="80" height="10" rx="3" fill="#2c8480" stroke="#26211e" stroke-width="1.6"/>',
+      '      <path d="M100,108 L118,113" stroke="#26211e" stroke-width="3" stroke-linecap="round"/>',
+      '      <circle cx="110" cy="116" r="4.5" fill="#26211e"/>',
+      '      <circle cx="109" cy="114.5" r="1.5" fill="#ffffff"/>',
+      '      <path d="M160,108 L142,113" stroke="#26211e" stroke-width="3" stroke-linecap="round"/>',
+      '      <circle cx="150" cy="116" r="4.5" fill="#26211e"/>',
+      '      <circle cx="149" cy="114.5" r="1.5" fill="#ffffff"/>',
+      '      <path d="M120,134 Q130,130 140,134" fill="none" stroke="#5c362c" stroke-width="2.2" stroke-linecap="round"/>',
+      '      <g class="boss-ally-weapon-arm">',
+      '        <path d="M98,174 C76,184 68,204 76,220 L90,218 C88,204 94,192 106,184 Z" fill="url(#' + p + 'allyTunic)" stroke="#26211e" stroke-width="2"/>',
+      '        <circle cx="80" cy="216" r="7" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="1.8"/>',
+      '        <g transform="translate(76, 214) rotate(28)">',
+      '          <rect x="-2.5" y="-12" width="5" height="92" rx="2" fill="#4f3524" stroke="#26211e" stroke-width="1.4"/>',
+      '          <path d="M-7,-90 L0,-116 L7,-90 L3,-84 L-3,-84 Z" fill="#d9e4ee" stroke="#26211e" stroke-width="1.6"/>',
+      '          <path d="M-3,-84 Q-12,-72 -6,-62" fill="none" stroke="#c9372c" stroke-width="2.4" stroke-linecap="round"/>',
+      '        </g>',
+      '      </g>',
+      '    </g>',
+      '  </g>',
+      '  <!-- Main Iron Martial Master (Front-Left) -->',
+      '  <g transform="translate(-18, 8) scale(0.92)">',
+      '    <ellipse cx="132" cy="292" rx="50" ry="10" fill="#1e1b18" opacity="0.22"/>',
+      '    <g class="boss-rig">',
+      '      <rect x="106" y="246" width="15" height="36" rx="4" fill="#2a2826" stroke="#26211e" stroke-width="1.8"/>',
+      '      <rect x="139" y="246" width="15" height="36" rx="4" fill="#2a2826" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M90,162 L170,162 L174,250 Q130,260 86,250 Z" fill="url(#' + p + 'tunic)" stroke="#26211e" stroke-width="2.2"/>',
+      '      <path d="M80,168 Q96,152 112,166 L108,184 L80,180 Z" fill="#6f787d" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M180,168 Q164,152 148,166 L152,184 L180,180 Z" fill="#6f787d" stroke="#26211e" stroke-width="1.8"/>',
+      '      <rect x="90" y="200" width="80" height="14" rx="4" fill="#4f3b2c" stroke="#26211e" stroke-width="1.8"/>',
+      '      <circle cx="130" cy="114" r="39" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="2.2"/>',
+      '      <circle cx="130" cy="64" r="12" fill="#232024" stroke="#26211e" stroke-width="1.8"/>',
+      '      <path d="M90,104 C90,72 110,68 130,68 C150,68 170,72 170,104 L156,92 L104,92 Z" fill="#232024" stroke="#26211e" stroke-width="2"/>',
+      '      <rect x="90" y="88" width="80" height="10" rx="3" fill="#b8342b" stroke="#26211e" stroke-width="1.6"/>',
+      '      <path d="M100,108 L118,113" stroke="#26211e" stroke-width="3" stroke-linecap="round"/>',
+      '      <circle cx="110" cy="116" r="4.5" fill="#26211e"/>',
+      '      <circle cx="109" cy="114.5" r="1.5" fill="#ffffff"/>',
+      '      <path d="M160,108 L142,113" stroke="#26211e" stroke-width="3" stroke-linecap="round"/>',
+      '      <circle cx="150" cy="116" r="4.5" fill="#26211e"/>',
+      '      <circle cx="149" cy="114.5" r="1.5" fill="#ffffff"/>',
+      '      <path d="M120,134 Q130,130 140,134" fill="none" stroke="#5c362c" stroke-width="2.2" stroke-linecap="round"/>',
+      '      <path d="M124,145 L136,145 L130,156 Z" fill="#232024"/>',
+      '      <g class="boss-weapon-arm">',
+      '        <path d="M98,174 C76,184 68,204 76,220 L90,218 C88,204 94,192 106,184 Z" fill="url(#' + p + 'tunic)" stroke="#26211e" stroke-width="2"/>',
+      '        <circle cx="80" cy="216" r="7" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="1.8"/>',
+      '        <g transform="translate(76, 214) rotate(26)">',
+      '          <rect x="-3" y="0" width="6" height="16" rx="2" fill="#3a2820" stroke="#26211e" stroke-width="1.4"/>',
+      '          <rect x="-11" y="-4" width="22" height="5" rx="2" fill="#8b9499" stroke="#26211e" stroke-width="1.4"/>',
+      '          <path d="M-6,-4 L-8,-92 L2,-106 L8,-86 L6,-4 Z" fill="#bcc4cc" stroke="#26211e" stroke-width="1.8"/>',
+      '        </g>',
+      '      </g>',
+      '    </g>',
+      '  </g>',
+      '</svg>'
+    ].join('\n');
+  }
+
+  function buildStage2DrunkPhase2Svg(p) {
+    return [
+      '<svg class="boss-svg boss-stage2 boss-stage2-phase2" viewBox="0 0 260 320" width="100%" height="100%" aria-label="飲醉狂刀">',
+      '  <defs>',
+      '    <linearGradient id="' + p + 'robe" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#6b2538"/>',
+      '      <stop offset="100%" stop-color="#29121e"/>',
+      '    </linearGradient>',
+      '    <linearGradient id="' + p + 'skin" x1="0" y1="0" x2="0" y2="1">',
+      '      <stop offset="0%" stop-color="#f8cbb8"/>',
+      '      <stop offset="100%" stop-color="#e89c84"/>',
+      '    </linearGradient>',
+      '    <linearGradient id="' + p + 'madBlade" x1="0" y1="0" x2="1" y2="0">',
+      '      <stop offset="0%" stop-color="#ff9d47"/>',
+      '      <stop offset="50%" stop-color="#fff0c2"/>',
+      '      <stop offset="100%" stop-color="#d93829"/>',
+      '    </linearGradient>',
+      '  </defs>',
+      '  <ellipse cx="132" cy="292" rx="52" ry="10" fill="#2e0f12" opacity="0.28"/>',
+      '  <g class="boss-rig">',
+      '    <!-- Uncorked overflowing wine gourd & rising fumes -->',
+      '    <circle cx="186" cy="176" r="5" fill="#ffd970" opacity="0.72"/>',
+      '    <circle cx="195" cy="160" r="3.8" fill="#ffb84d" opacity="0.64"/>',
+      '    <circle cx="178" cy="152" r="3" fill="#ffe89c" opacity="0.6"/>',
+      '    <ellipse cx="174" cy="212" rx="13" ry="15" fill="#e69b2e" stroke="#26211e" stroke-width="2"/>',
+      '    <ellipse cx="176" cy="194" rx="8" ry="9" fill="#f7be4f" stroke="#26211e" stroke-width="1.8"/>',
+      '    <path d="M168,200 L182,200" stroke="#e03a26" stroke-width="3.2"/>',
+      '    <rect x="108" y="246" width="14" height="36" rx="4" fill="#261722" stroke="#26211e" stroke-width="1.8"/>',
+      '    <rect x="140" y="246" width="14" height="36" rx="4" fill="#261722" stroke="#26211e" stroke-width="1.8"/>',
+      '    <path d="M92,162 L170,162 L178,254 Q130,264 86,254 Z" fill="url(#' + p + 'robe)" stroke="#26211e" stroke-width="2.2"/>',
+      '    <path d="M116,162 L138,196 M146,162 L120,198" stroke="#f5c242" stroke-width="2.6"/>',
+      '    <rect x="92" y="202" width="78" height="14" rx="4" fill="#d93829" stroke="#26211e" stroke-width="1.8"/>',
+      '    <circle cx="130" cy="112" r="40" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="2.2"/>',
+      '    <ellipse cx="106" cy="122" rx="11" ry="6" fill="#e6392e" opacity="0.72"/>',
+      '    <ellipse cx="150" cy="122" rx="11" ry="6" fill="#e6392e" opacity="0.72"/>',
+      '    <!-- Glowing crazed drunk eyes -->',
+      '    <path d="M98,106 L118,112" stroke="#26211e" stroke-width="3.2" stroke-linecap="round"/>',
+      '    <circle cx="110" cy="115" r="4.5" fill="#ff4726"/>',
+      '    <circle cx="110" cy="115" r="1.8" fill="#fff2b2"/>',
+      '    <path d="M140,112 L160,106" stroke="#26211e" stroke-width="3.2" stroke-linecap="round"/>',
+      '    <circle cx="148" cy="115" r="4.5" fill="#ff4726"/>',
+      '    <circle cx="148" cy="115" r="1.8" fill="#fff2b2"/>',
+      '    <path d="M117,133 Q128,140 139,132" fill="none" stroke="#6e1e18" stroke-width="2.4" stroke-linecap="round"/>',
+      '    <g transform="rotate(15 130 78)">',
+      '      <path d="M68,84 Q130,36 194,84 Q130,96 68,84 Z" fill="#b87e35" stroke="#26211e" stroke-width="2.2"/>',
+      '      <path d="M92,76 Q130,52 168,76" fill="none" stroke="#6e471a" stroke-width="1.6"/>',
+      '    </g>',
+      '    <g class="boss-weapon-arm">',
+      '      <path d="M98,172 C76,184 68,202 74,218 L88,218 C86,204 92,192 106,184 Z" fill="url(#' + p + 'robe)" stroke="#26211e" stroke-width="2"/>',
+      '      <circle cx="78" cy="216" r="7" fill="url(#' + p + 'skin)" stroke="#26211e" stroke-width="1.8"/>',
+      '      <g transform="translate(76, 214) rotate(28)">',
+      '        <rect x="-3" y="0" width="6" height="18" rx="2" fill="#3a231c" stroke="#26211e" stroke-width="1.4"/>',
+      '        <rect x="-10" y="-4" width="20" height="5" rx="2" fill="#f5c242" stroke="#26211e" stroke-width="1.4"/>',
+      '        <path d="M-4,-4 C-8,-44 -12,-82 -2,-108 C10,-86 8,-44 4,-4 Z" fill="url(#' + p + 'madBlade)" stroke="#26211e" stroke-width="1.8"/>',
+      '      </g>',
+      '    </g>',
+      '  </g>',
+      '</svg>'
+    ].join('\n');
+  }
+
   function renderChibiBoss(container, stageId, idPrefix, options) {
     if (!container) return;
     var p = idPrefix || 'boss_';
@@ -331,7 +478,13 @@
     var id = stageId || 'stage1';
     var phase = opts.phase || 1;
 
-    if (id === 'stage4' && phase === 1 && YG.buildHeroineSvg) {
+    if (id === 'stage1' && phase === 2) {
+      container.innerHTML = buildStage1TwinSvg(p);
+      container.dataset.phase = '2';
+    } else if (id === 'stage2' && phase === 2) {
+      container.innerHTML = buildStage2DrunkPhase2Svg(p);
+      container.dataset.phase = '2';
+    } else if (id === 'stage4' && phase === 1 && YG.buildHeroineSvg) {
       var snap = YG.State ? YG.State.get() : null;
       var outfitId = opts.outfitId || (snap ? snap.equippedOutfit : 'qinghe');
       var hatEnabled = typeof opts.hatEnabled === 'boolean' ? opts.hatEnabled : (snap ? snap.hatEnabled : true);
@@ -349,6 +502,7 @@
 
     container.dataset.stage = id;
     container.dataset.fan = 'open';
+    container.dataset.attacker = 'main';
     if (!container.dataset.state) {
       container.dataset.state = 'idle';
     }

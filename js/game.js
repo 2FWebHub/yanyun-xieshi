@@ -44,6 +44,7 @@
     this.punishMode = 'none'; // 'none' | 'rescue' | 'doomed'
     this.counterBoost = false;
     this.drunkMs = 0;
+    this.stunMs = 0;
     this.msSinceGoodDefense = 0;
     this.lastDecayEmit = 0;
     this.volleyStep = 0;
@@ -111,16 +112,21 @@
     }
     if (this.phase === 2) {
       var phase2Label =
-        this.stage && this.stage.id === 'stage_jiangnan'
-          ? '二階・煙雨疾影'
-          : this.stage && this.stage.id === 'stage4'
-            ? '二階・無相金尊'
-            : '二階段・狂暴';
+        this.stage && this.stage.id === 'stage1'
+          ? '二階・雙師合擊'
+          : this.stage && this.stage.id === 'stage2'
+            ? '二階・飲醉狂刀'
+            : this.stage && this.stage.id === 'stage_jiangnan'
+              ? '二階・煙雨疾影'
+              : this.stage && this.stage.id === 'stage4'
+                ? '二階・無相金尊'
+                : '二階段・狂暴';
       tags.push({ text: phase2Label, cls: 'is-danger' });
     }
     if (this.counterBoost) {
       tags.push({ text: '蓄勢增傷', cls: 'is-mod' });
     }
+    if (this.stunMs > 0) tags.push({ text: '暈眩中', cls: 'is-danger' });
     if (this.drunkMs > 0) tags.push({ text: '微醺晃動', cls: 'is-warn' });
     if (this.modifiers.noRing) tags.push({ text: '無環心眼', cls: 'is-mod' });
     if (this.modifiers.strict) tags.push({ text: '嚴苛判定', cls: 'is-mod' });
@@ -256,18 +262,24 @@
 
   CombatGame.prototype.clearDebuffs = function () {
     this.drunkMs = 0;
+    this.stunMs = 0;
     this.punishMode = 'none';
     this.counterBoost = false;
     if (this.refs.arenaEl) {
-      this.refs.arenaEl.classList.remove('is-drunk', 'is-sandstorm', 'is-taixu-phase2', 'is-rain-phase2');
+      this.refs.arenaEl.classList.remove('is-drunk', 'is-drunk-phase2', 'is-stunned', 'is-sandstorm', 'is-taixu-phase2', 'is-rain-phase2');
+    }
+    if (this.refs.heroineEl) {
+      this.refs.heroineEl.classList.remove('is-stunned');
     }
     if (this.refs.bossEl) {
       this.refs.bossEl.dataset.fan = 'open';
+      this.refs.bossEl.dataset.attacker = 'main';
     }
     if (this.refs.fx) {
       this.refs.fx.setSandstorm(false);
       this.refs.fx.setRainMode(this.stage && this.stage.arenaTheme === 'jiangnan' ? 'light' : 'off');
       this.refs.fx.setTaixuPhase2(false);
+      this.refs.fx.setStunState(false);
       this.refs.fx.setClashState(null);
     }
   };
@@ -467,6 +479,7 @@
 
     this.activeAttack = {
       type: next.type,
+      attacker: next.attacker || 'main',
       tempo: next.tempo || null,
       kick: next.kick || null,
       chainGapMs: next.chainGapMs || 0,
@@ -487,6 +500,10 @@
 
     if (this.refs.bossEl) {
       this.refs.bossEl.dataset.fan = next.tempo === 'snap' ? 'closed' : 'open';
+      this.refs.bossEl.dataset.attacker = next.attacker || 'main';
+    }
+    if (next.attacker === 'both' && this.refs.fx) {
+      this.refs.fx.spawnPopup('雙師合擊！', '', '#c9372c');
     }
     if (next.tempo === 'snap' && YG.AudioFX.playFanSnap) {
       YG.AudioFX.playFanSnap();
@@ -509,6 +526,15 @@
       this.drunkMs = Math.max(0, this.drunkMs - dt);
       if (this.drunkMs === 0) {
         if (this.refs.arenaEl) this.refs.arenaEl.classList.remove('is-drunk');
+        this.emitHud();
+      }
+    }
+    if (this.stunMs > 0) {
+      this.stunMs = Math.max(0, this.stunMs - dt);
+      if (this.stunMs === 0) {
+        if (this.refs.arenaEl) this.refs.arenaEl.classList.remove('is-stunned');
+        if (this.refs.heroineEl) this.refs.heroineEl.classList.remove('is-stunned');
+        if (this.refs.fx) this.refs.fx.setStunState(false);
         this.emitHud();
       }
     }
@@ -998,7 +1024,21 @@
     this.missCount += 1;
     this.posture = Math.max(0, this.posture - 8);
 
-    if (this.stage.drunkOnHit && this.refs.arenaEl) {
+    var applyStun = Boolean(this.stage.stunOnHitPhase2 && this.phase === 2);
+    if (applyStun) {
+      this.stunMs = 1500;
+      this.whiffLockUntil = performance.now() + 520;
+      this.drunkMs = 3600;
+      if (this.refs.arenaEl) {
+        this.refs.arenaEl.classList.add('is-drunk', 'is-stunned');
+      }
+      if (this.refs.heroineEl) {
+        this.refs.heroineEl.classList.add('is-stunned');
+      }
+      if (this.refs.fx) {
+        this.refs.fx.setStunState(true);
+      }
+    } else if (this.stage.drunkOnHit && this.refs.arenaEl) {
       this.drunkMs = 3200;
       this.refs.arenaEl.classList.add('is-drunk');
     }
@@ -1009,7 +1049,8 @@
     YG.setBossState(this.refs.bossEl, atkState, 360);
     if (this.refs.fx) {
       this.refs.fx.spawnHurtEffect();
-      this.refs.fx.spawnPopup(customMsg || '破防受創', this.stage.drunkOnHit ? '酒氣微醺！' : '', '#c9372c');
+      var hitSub = applyStun ? '醉刀暈眩！' : (this.stage.drunkOnHit ? '酒氣微醺！' : '');
+      this.refs.fx.spawnPopup(customMsg || '破防受創', hitSub, '#c9372c');
     }
     this.triggerArenaShake(true);
     this.emitHud();
@@ -1019,6 +1060,9 @@
       return;
     }
     this.finishCurrentAttack();
+    if (applyStun) {
+      this.restTimerMs = Math.max(this.restTimerMs, 420);
+    }
   };
 
   CombatGame.prototype.getWindows = function () {
@@ -1433,15 +1477,17 @@
     // Transition to Phase 2 if boss has a second phase
     if (this.phase === 1 && this.stage.phases >= 2) {
       if (this.refs.fx) {
-      this.refs.fx.spawnPopup(
-        '一階破勢！',
-        self.stage.id === 'stage4'
-          ? '心魔碎裂・金尊現世'
-          : self.stage.id === 'stage_jiangnan'
-            ? '公子收扇・煙雨驟起'
-            : '統領怒火重燃',
-        '#c9372c'
-      );
+        var p1Sub =
+          self.stage.id === 'stage1'
+            ? '同門助陣・鐵衣雙師躍入'
+            : self.stage.id === 'stage2'
+              ? '醉刀客仰頭狂飲！'
+              : self.stage.id === 'stage4'
+                ? '心魔碎裂・金尊現世'
+                : self.stage.id === 'stage_jiangnan'
+                  ? '公子收扇・煙雨驟起'
+                  : '統領怒火重燃';
+        this.refs.fx.spawnPopup('一階破勢！', p1Sub, '#c9372c');
       }
       YG.setBossState(this.refs.bossEl, 'staggered', 850);
       this.emitHud();
@@ -1460,6 +1506,13 @@
         self.lastPatternIdx = -1;
 
         YG.AudioFX.playPhase2();
+        if (self.stage.id === 'stage1') {
+          YG.renderChibiBoss(self.refs.bossEl, 'stage1', 'battle_boss_', { phase: 2 });
+        }
+        if (self.stage.id === 'stage2') {
+          if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-drunk-phase2');
+          YG.renderChibiBoss(self.refs.bossEl, 'stage2', 'battle_boss_', { phase: 2 });
+        }
         if (self.stage.sandstormPhase2) {
           if (self.refs.arenaEl) self.refs.arenaEl.classList.add('is-sandstorm');
           if (self.refs.fx) self.refs.fx.setSandstorm(true);
@@ -1476,17 +1529,25 @@
         if (self.refs.fx) {
           self.refs.fx.spawnPhaseTransition();
           var p2Title =
-            self.stage.id === 'stage4'
-              ? '二階・無相金尊！'
-              : self.stage.id === 'stage_jiangnan'
-                ? '二階・煙雨疾影！'
-                : '二階段・玉門狂暴！';
+            self.stage.id === 'stage1'
+              ? '二階・鐵衣雙師！'
+              : self.stage.id === 'stage2'
+                ? '二階・飲醉狂刀！'
+                : self.stage.id === 'stage4'
+                  ? '二階・無相金尊！'
+                  : self.stage.id === 'stage_jiangnan'
+                    ? '二階・煙雨疾影！'
+                    : '二階段・玉門狂暴！';
           var p2Sub =
-            self.stage.id === 'stage4'
-              ? '破鏡本相・萬象歸一'
-              : self.stage.id === 'stage_jiangnan'
-                ? '合扇急雨・凌波連踢'
-                : '沙暴蔽目・連斬壓境';
+            self.stage.id === 'stage1'
+              ? '時間差夾擊・雙師合擊'
+              : self.stage.id === 'stage2'
+                ? '每擊皆附暈眩效果'
+                : self.stage.id === 'stage4'
+                  ? '破鏡本相・萬象歸一'
+                  : self.stage.id === 'stage_jiangnan'
+                    ? '合扇急雨・凌波連踢'
+                    : '沙暴蔽目・連斬壓境';
           self.refs.fx.spawnPopup(p2Title, p2Sub, '#c9372c');
         }
         YG.setBossState(self.refs.bossEl, 'idle');

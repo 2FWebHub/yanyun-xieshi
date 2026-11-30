@@ -483,6 +483,25 @@ body {
   animation: drunkSway 1.5s ease-in-out infinite;
 }
 
+.battle-arena.is-drunk-phase2 {
+  border-color: #c9372c;
+  box-shadow: 0 0 22px rgba(201, 55, 44, 0.24);
+}
+
+.battle-arena.is-stunned {
+  filter: blur(1.8px) sepia(0.22) saturate(1.25);
+  animation: drunkSway 0.9s ease-in-out infinite;
+}
+
+.chibi-container.is-stunned .chibi-rig {
+  animation: heroStunWobble 0.45s ease-in-out infinite;
+}
+
+@keyframes heroStunWobble {
+  0%, 100% { transform: rotate(-4deg) translateX(-3px); }
+  50% { transform: rotate(4deg) translateX(3px); }
+}
+
 @keyframes drunkSway {
   0%, 100% { transform: rotate(-0.6deg) scale(1.005); }
   50% { transform: rotate(0.7deg) scale(1.012); }
@@ -933,6 +952,76 @@ body {
 }
 .boss-container[data-state="punish-rush"] .boss-stage4-shadow .boss-weapon-arm {
   transform: rotate(-48deg) translate(-8px, -16px);
+}
+
+/* Stage 1 Phase 2 Twin Martial Masters (鐵衣雙師) */
+.boss-ally-rig {
+  transform-origin: 132px 248px;
+  animation: allyLeapIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes allyLeapIn {
+  0% { transform: translate(60px, -65px) scale(0.85); opacity: 0; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+.boss-ally-weapon-arm {
+  transform-origin: 96px 180px;
+  transition: transform 0.2s ease-out;
+}
+
+.boss-container[data-state="idle"] .boss-ally-rig {
+  animation: chibiIdleBob 2.4s ease-in-out infinite reverse;
+}
+
+.boss-container[data-attacker="ally"] .boss-stage1-twin .boss-rig {
+  transform: none;
+  filter: none;
+}
+
+.boss-container[data-attacker="ally"] .boss-stage1-twin .boss-weapon-arm {
+  transform: none;
+}
+
+.boss-container[data-attacker="ally"][data-state="windup-normal"] .boss-stage1-twin .boss-ally-weapon-arm,
+.boss-container[data-attacker="both"][data-state="windup-normal"] .boss-stage1-twin .boss-ally-weapon-arm {
+  transform: rotate(36deg) translate(8px, -12px);
+}
+
+.boss-container[data-attacker="ally"][data-state="windup-red"] .boss-stage1-twin .boss-ally-rig,
+.boss-container[data-attacker="both"][data-state="windup-red"] .boss-stage1-twin .boss-ally-rig {
+  filter: drop-shadow(0 0 12px rgba(217, 56, 41, 0.75));
+  transform: translateX(-10px);
+}
+
+.boss-container[data-attacker="ally"][data-state="windup-red"] .boss-stage1-twin .boss-ally-weapon-arm,
+.boss-container[data-attacker="both"][data-state="windup-red"] .boss-stage1-twin .boss-ally-weapon-arm {
+  transform: rotate(48deg) translate(10px, -16px);
+}
+
+.boss-container[data-attacker="ally"][data-state="windup-gold"] .boss-stage1-twin .boss-ally-rig,
+.boss-container[data-attacker="both"][data-state="windup-gold"] .boss-stage1-twin .boss-ally-rig {
+  filter: drop-shadow(0 0 14px rgba(230, 168, 46, 0.85));
+  transform: translate(-8px, -8px);
+}
+
+.boss-container[data-attacker="ally"][data-state="windup-gold"] .boss-stage1-twin .boss-ally-weapon-arm,
+.boss-container[data-attacker="both"][data-state="windup-gold"] .boss-stage1-twin .boss-ally-weapon-arm {
+  transform: rotate(54deg) translate(10px, -18px);
+}
+
+.boss-container[data-attacker="ally"][data-state="attack"] .boss-stage1-twin .boss-ally-rig,
+.boss-container[data-attacker="both"][data-state="attack"] .boss-stage1-twin .boss-ally-rig {
+  transform: translateX(-42px) rotate(-7deg);
+}
+
+.boss-container[data-attacker="ally"][data-state="attack"] .boss-stage1-twin .boss-ally-weapon-arm,
+.boss-container[data-attacker="both"][data-state="attack"] .boss-stage1-twin .boss-ally-weapon-arm {
+  transform: rotate(-55deg);
+}
+
+.boss-container[data-attacker="both"][data-state^="windup-"] .boss-stage1-twin .boss-rig {
+  filter: drop-shadow(0 0 14px rgba(201, 55, 44, 0.85));
 }
 
 .boss-container[data-state="staggered"] .boss-rig {
