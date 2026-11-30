@@ -1910,3 +1910,74 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= Game Introduction Section ================= */
+.game-intro-section {
+  margin-top: 22px;
+  padding: 22px 22px 24px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.intro-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-ink);
+}
+
+.intro-lead {
+  margin: 0;
+  max-width: 540px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-mid);
+}
+
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.intro-card {
+  padding: 15px 16px;
+  border-radius: 12px;
+  background: #faf6ed;
+  border: 1px solid var(--border-ink);
+}
+
+.intro-card h3 {
+  margin: 0 0 7px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: var(--ink-dark);
+}
+
+.intro-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-mid);
+}
+
+.intro-card kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid var(--border-ink);
+  font-family: monospace;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .intro-grid {
+    grid-template-columns: 1fr;
+  }
+}
