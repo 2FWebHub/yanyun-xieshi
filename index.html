@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>燕雲十六聲・一念卸勢｜國風 Q 版互動小遊戲</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/outfits.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/character.js"></script>
+  <script defer src="js/enemy.js"></script>
+  <script defer src="js/fx.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <!-- Subtle Xuan-paper texture overlay -->
+  <svg class="paper-noise-svg" aria-hidden="true">
+    <filter id="xuanPaperNoise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#xuanPaperNoise)" opacity="0.045" />
+  </svg>
+
+  <div class="app-shell">
+    <div class="toast-banner" id="toast-banner" hidden></div>
+    <!-- Persistent Top Bar -->
+    <header class="top-bar">
+      <div class="brand-area">
+        <div class="seal-stamp" aria-hidden="true">燕雲</div>
+        <div class="brand-text">
+          <h1 class="brand-title">燕雲十六聲・一念卸勢</h1>
+          <p class="brand-sub">清河試劍｜和鳴合竅｜霓裳紙娃娃</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="主導覽">
+        <button class="nav-tab is-active" data-tab="battle" type="button">
+          <span class="tab-label">江湖試煉</span>
+        </button>
+        <button class="nav-tab" data-tab="ritual" type="button">
+          <span class="tab-label">和鳴合竅</span>
+          <span class="nav-dot" id="nav-ritual-dot" hidden></span>
+        </button>
+        <button class="nav-tab" data-tab="wardrobe" type="button">
+          <span class="tab-label">霓裳衣櫥</span>
+          <span class="nav-dot" id="nav-wardrobe-dot" hidden></span>
+        </button>
+      </nav>
+
+      <div class="hud-currencies">
+        <div class="currency-pill" id="pill-niaoniao" title="通關一念卸勢獲得，每 10 個可合成 1 顆八音竅">
+          <span class="currency-icon niaoniao-icon" aria-hidden="true"></span>
+          <span class="currency-name">裊裊之音</span>
+          <strong class="currency-val" id="hud-niaoniao">0</strong>
+        </div>
+        <div class="currency-pill is-gold" id="pill-bayinqiao" title="稀世和鳴寶珠，可於霓裳衣櫥兌換絕品時裝">
+          <span class="currency-icon bayin-icon" aria-hidden="true"></span>
+          <span class="currency-name">八音竅</span>
+          <strong class="currency-val" id="hud-bayinqiao">0</strong>
+        </div>
+        <button class="sound-btn" id="sound-toggle-btn" type="button" title="切換音效">
+          <span id="sound-toggle-label">音律：開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: 江湖試煉 (Battle) -->
+      <section class="tab-panel is-active" id="tab-battle" aria-labelledby="tab-battle">
+        <div class="stage-bar" id="stage-selector"></div>
+
+        <div class="combat-hud">
+          <div class="hud-side hud-player">
+            <div class="hud-name-row">
+              <span class="hud-actor-name" id="battle-player-outfit-name">少東家・清河初行</span>
+              <span class="combo-badge" id="hud-combo" hidden>0 連破</span>
+            </div>
+            <div class="hearts-row-wrap">
+              <div class="hearts-row" id="hud-hearts" aria-label="氣血"></div>
+              <div class="hud-status-tags" id="hud-status-tags"></div>
+            </div>
+          </div>
+
+          <div class="hud-center-score">
+            <span class="score-caption">戰意積分</span>
+            <strong class="score-value" id="hud-score">0</strong>
+          </div>
+
+          <div class="hud-side hud-boss">
+            <div class="hud-name-row hud-name-right">
+              <span class="boss-title-tag" id="hud-boss-title">清河守關教頭</span>
+              <span class="hud-actor-name" id="hud-boss-name">鐵衣武師</span>
+            </div>
+            <div class="posture-wrap">
+              <span class="posture-label">架勢</span>
+              <div class="posture-track">
+                <div class="posture-fill" id="hud-posture-fill"></div>
+              </div>
+              <span class="posture-num" id="hud-posture-num">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arena -->
+        <div class="battle-arena" id="battle-arena" data-arena="qinghe">
+          <!-- Layered SVG Wuxia Background -->
+          <div class="arena-backdrop" aria-hidden="true">
+            <svg viewBox="0 0 960 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f6f0e4" />
+                  <stop offset="65%" stop-color="#ebe2d0" />
+                  <stop offset="100%" stop-color="#ded2bc" />
+                </linearGradient>
+                <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e59573" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#e59573" stop-opacity="0.05" />
+                </linearGradient>
+              </defs>
+              <rect width="960" height="420" fill="url(#skyGrad)" />
+              <circle class="bg-sun" cx="480" cy="145" r="78" fill="url(#sunGrad)" />
+              <!-- Distant ink mountains -->
+              <path class="bg-mountain-far" d="M0,290 Q140,180 280,250 T580,220 T840,245 L960,210 L960,420 L0,420 Z" fill="#cfc7b7" opacity="0.65" />
+              <path class="bg-mountain-mid" d="M0,320 Q190,240 360,295 T720,270 L960,300 L960,420 L0,420 Z" fill="#b7b0a0" opacity="0.58" />
+              <!-- Ground wash -->
+              <path d="M0,330 Q480,316 960,330 L960,420 L0,420 Z" fill="#cec3af" />
+              <line x1="60" y1="336" x2="900" y2="336" stroke="#8c8171" stroke-width="1.5" opacity="0.45" />
+              <!-- Bamboo silhouettes (Qinghe) -->
+              <g class="bg-decor bg-decor-qinghe" stroke="#536b5d" stroke-linecap="round" opacity="0.34">
+                <line x1="78" y1="340" x2="94" y2="40" stroke-width="6" />
+                <line x1="112" y1="345" x2="104" y2="70" stroke-width="4" />
+                <line x1="875" y1="340" x2="860" y2="45" stroke-width="6" />
+                <line x1="842" y1="346" x2="852" y2="90" stroke-width="4" />
+              </g>
+              <!-- Lantern eaves (Kaifeng) -->
+              <g class="bg-decor bg-decor-kaifeng" opacity="0.45">
+                <path d="M20,90 Q150,70 280,95 L250,110 L20,104 Z" fill="#463b47" />
+                <circle cx="150" cy="128" r="15" fill="#d94e34" />
+                <path d="M940,90 Q810,70 680,95 L710,110 L940,104 Z" fill="#463b47" />
+                <circle cx="810" cy="128" r="15" fill="#d94e34" />
+              </g>
+              <!-- Desert pass & dunes (Hexi) -->
+              <g class="bg-decor bg-decor-hexi" opacity="0.48">
+                <path d="M0,310 Q240,255 480,308 T960,285 L960,420 L0,420 Z" fill="#c7ab7d" />
+                <rect x="760" y="190" width="90" height="140" fill="#6b5642" />
+                <path d="M746,190 L864,190 L848,170 L762,170 Z" fill="#4d3c2d" />
+              </g>
+              <!-- Taixu Mirror Realm (Stage 4 Hidden Boss) -->
+              <g class="bg-decor bg-decor-taixu">
+                <circle cx="480" cy="160" r="108" fill="none" stroke="#c7a048" stroke-width="3" opacity="0.55" />
+                <circle cx="480" cy="160" r="82" fill="#2d2654" opacity="0.22" />
+                <path d="M120,336 L175,245 L230,336 Z" fill="#4d4478" opacity="0.3" />
+                <path d="M730,336 L785,235 L840,336 Z" fill="#4d4478" opacity="0.3" />
+                <line x1="160" y1="358" x2="800" y2="358" stroke="#c7a048" stroke-width="1.4" opacity="0.42" />
+                <line x1="250" y1="376" x2="710" y2="376" stroke="#7c6be6" stroke-width="1.2" opacity="0.35" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Fighters -->
+          <div class="fighter-slot fighter-heroine">
+            <div class="chibi-container" id="battle-heroine" data-state="idle"></div>
+          </div>
+          <div class="fighter-slot fighter-boss">
+            <div class="boss-container" id="battle-boss" data-state="idle"></div>
+          </div>
+
+          <!-- VFX Canvas -->
+          <canvas class="fx-canvas" id="battle-fx-canvas"></canvas>
+
+          <!-- Overlay Cards (Intro / Victory / Defeat) -->
+          <div class="arena-overlay is-visible" id="battle-overlay">
+            <div class="overlay-card" id="overlay-idle">
+              <div class="overlay-badge" id="overlay-stage-badge">清河竹林</div>
+              <h2 class="overlay-title" id="overlay-boss-title">挑戰・鐵衣武師</h2>
+              <p class="overlay-desc" id="overlay-stage-desc"></p>
+              <div class="how-to-play">
+                <span>普通／紅光用 <strong>卸勢</strong>（<kbd>Space</kbd> / <kbd>J</kbd>）｜金光霸體必按 <strong>閃避</strong>（<kbd>Shift</kbd> / <kbd>K</kbd>）</span>
+              </div>
+              <div class="modifier-panel">
+                <div class="modifier-header">
+                  <span>浴血挑戰詞條（可複選）</span>
+                  <strong class="modifier-mult" id="modifier-mult-badge">獎勵倍率：×1.0</strong>
+                </div>
+                <div class="modifier-chips">
+                  <button type="button" class="mod-chip" data-mod="noRing" title="隱藏收束預警環，純靠動作與音律辨招">無環心眼 ×1.5</button>
+                  <button type="button" class="mod-chip" data-mod="strict" title="完美卸勢與閃避判定縮短至 ±60ms">嚴苛判定 ×1.4</button>
+                  <button type="button" class="mod-chip" data-mod="oneHp" title="氣血鎖定為 1 顆心，須全程無傷破敵">絕境一血 ×2.0</button>
+                </div>
+              </div>
+              <button class="btn-primary btn-seal-cta" id="start-battle-btn" type="button">拔劍迎敵</button>
+            </div>
+
+            <div class="overlay-card" id="overlay-victory" hidden>
+              <div class="grade-seal" id="victory-grade">甲</div>
+              <h2 class="overlay-title">一念破勢・勝出！</h2>
+              <div class="victory-stats">
+                <div class="stat-box"><span>戰意積分</span><strong id="vic-score">0</strong></div>
+                <div class="stat-box"><span>最高連破</span><strong id="vic-combo">0</strong></div>
+                <div class="stat-box"><span>完美卸勢</span><strong id="vic-perfect">0</strong></div>
+              </div>
+              <div class="reward-banner">
+                <span>獲得獎勵：</span>
+                <strong class="reward-highlight" id="vic-reward">+4 裊裊之音</strong>
+                <small id="vic-reward-detail"></small>
+              </div>
+              <div class="overlay-actions">
+                <button class="btn-secondary" id="retry-victory-btn" type="button">再戰一場</button>
+                <button class="btn-primary" id="goto-ritual-btn" type="button">前往和鳴合竅</button>
+                <button class="btn-ghost" id="goto-wardrobe-btn" type="button">前往霓裳衣櫥</button>
+              </div>
+            </div>
+
+            <div class="overlay-card" id="overlay-defeat" hidden>
+              <div class="overlay-badge is-danger">氣血耗盡</div>
+              <h2 class="overlay-title">惜敗收劍</h2>
+              <p class="overlay-desc">刀劍無眼，抓準預警圈縮至中心的一瞬出劍卸勢即可破敵。</p>
+              <div class="overlay-actions">
+                <button class="btn-primary" id="retry-defeat-btn" type="button">重整旗鼓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactile Parry & Dodge Action Bar -->
+        <div class="action-dock">
+          <div class="parry-legend">
+            <span class="legend-item"><i class="dot dot-normal"></i>普通（卸勢）</span>
+            <span class="legend-item"><i class="dot dot-red"></i>紅光（卸勢・高破勢）</span>
+            <span class="legend-item"><i class="dot dot-gold"></i>金光（按閃避！）</span>
+            <span class="legend-item">頓拍虛招・勿搶按</span>
+          </div>
+          <div class="action-buttons">
+            <button class="dodge-seal-btn" id="dodge-btn" type="button">
+              <span class="parry-btn-main" id="dodge-btn-label">極限閃避</span>
+              <span class="parry-btn-sub">Shift / K・應對金光</span>
+            </button>
+            <button class="parry-seal-btn" id="parry-btn" type="button">
+              <span class="parry-btn-main" id="parry-btn-label">一念卸勢</span>
+              <span class="parry-btn-sub">Space / J・應對紅與普招</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 和鳴合竅 (Ritual Synthesis 10 -> 1) -->
+      <section class="tab-panel" id="tab-ritual" aria-labelledby="tab-ritual" hidden>
+        <div class="ritual-layout">
+          <div class="ritual-stage-card">
+            <div class="ritual-canvas-wrap">
+              <canvas id="ritual-canvas"></canvas>
+            </div>
+            <div class="trial-hud-bar" id="trial-hud-bar" hidden>定音進度：1 / 6｜完美 0</div>
+            <button class="trial-strike-btn" id="trial-strike-btn" type="button" hidden>
+              <span>定音鎖弦</span>
+              <small>Space / 點擊陣盤</small>
+            </button>
+            <div class="ritual-slots" id="ritual-slots" aria-label="裊裊之音集氣進度"></div>
+          </div>
+
+          <div class="ritual-info-card">
+            <div class="section-tag">天音和鳴・十換一</div>
+            <h2 class="section-heading">凝音成竅・八音重鳴</h2>
+            <p class="section-copy">
+              集滿 <strong>10 枚裊裊之音</strong> 後，可選擇直接 <strong>穩健合鳴</strong>，或發起 <strong>「八音鎖弦」試煉</strong>——保底必得 1 顆八音竅，高準度可返還裊裊或暴擊雙倍！
+            </p>
+
+            <div class="ritual-counter-box">
+              <div class="counter-pair">
+                <span>目前裊裊之音</span>
+                <strong id="ritual-niaoniao-count">0 / 10</strong>
+              </div>
+              <div class="counter-arrow">➔</div>
+              <div class="counter-pair">
+                <span>現有八音竅</span>
+                <strong class="text-gold" id="ritual-bayinqiao-count">0</strong>
+              </div>
+            </div>
+
+            <div class="ritual-action-row">
+              <button class="btn-primary btn-trial" id="trial-start-btn" type="button" disabled>
+                <span>天音試煉・八音鎖弦</span>
+                <small>拚雙倍八音竅／返還裊裊</small>
+              </button>
+              <button class="btn-secondary btn-steady" id="synthesize-btn" type="button" disabled>
+                <span>穩健合鳴（10 換 1）</span>
+                <small>直接凝練 1 顆八音竅</small>
+              </button>
+            </div>
+
+            <div class="trial-tier-box">
+              <span>✨ <strong>天籟雙鳴</strong>（6 全中且完美 ≥4）：<strong>八音竅 ×2</strong></span>
+              <span>🎵 <strong>上品共鳴</strong>（命中 ≥4）：<strong>八音竅 ×1 ＋ 返還 3 裊裊</strong></span>
+              <span>🛡️ <strong>穩健保底</strong>（未滿 4 中）：依然必得 <strong>八音竅 ×1</strong></span>
+            </div>
+
+            <p class="ritual-status-msg" id="ritual-status-msg">尚需 10 枚裊裊之音方可啟動和鳴。</p>
+
+            <div class="ritual-flow-steps">
+              <div class="flow-step"><span>①</span><div><strong>江湖試煉</strong><small>擊敗清河、開封、河西頭目賺取裊裊之音</small></div></div>
+              <div class="flow-step"><span>②</span><div><strong>十換一竅</strong><small>消耗 10 枚裊裊之音合成 1 顆八音竅</small></div></div>
+              <div class="flow-step"><span>③</span><div><strong>霓裳換裝</strong><small>依華麗度以 1～5 顆八音竅兌換 9 套絕世至臻時裝</small></div></div>
+            </div>
+
+            <div class="ritual-utility-row">
+              <button class="btn-ghost" id="demo-pack-btn" type="button">試玩禮包（+10 裊裊之音）</button>
+              <button class="btn-ghost" id="luxury-demo-btn" type="button">快速賞衣（+5 八音竅）</button>
+              <button class="btn-ghost is-muted" id="reset-progress-btn" type="button">重設進度</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 霓裳衣櫥 (Wardrobe) -->
+      <section class="tab-panel" id="tab-wardrobe" aria-labelledby="tab-wardrobe" hidden>
+        <div class="wardrobe-layout">
+          <!-- Left Live Showcase Pedestal -->
+          <div class="wardrobe-pedestal-card">
+            <div class="pedestal-stage" id="wardrobe-stage">
+              <canvas class="fx-canvas" id="wardrobe-fx-canvas"></canvas>
+              <div class="wardrobe-pedestal-ring" aria-hidden="true"></div>
+              <div class="chibi-container is-showcase" id="wardrobe-heroine" data-state="idle"></div>
+            </div>
+
+            <div class="wardrobe-pose-bar">
+              <button class="btn-chip" id="btn-demo-slash" type="button">演武展示</button>
+              <button class="btn-chip" id="btn-demo-parry" type="button">卸勢姿態</button>
+              <button class="btn-chip" id="btn-demo-twirl" type="button">轉身展示</button>
+              <button class="btn-chip is-accent" id="btn-toggle-hat" type="button" hidden>取下斗笠</button>
+            </div>
+
+            <div class="wardrobe-detail-box">
+              <div class="detail-header">
+                <div>
+                  <span class="detail-tag" id="wardrobe-preview-tag">初始預設</span>
+                  <h2 class="detail-title" id="wardrobe-preview-name">清河初行</h2>
+                </div>
+                <span class="detail-weapon" id="wardrobe-preview-weapon">佩劍：青鋒劍</span>
+              </div>
+              <p class="detail-lore" id="wardrobe-preview-lore"></p>
+              <button class="btn-primary btn-wardrobe-action" id="wardrobe-action-btn" type="button">著裝出戰</button>
+            </div>
+          </div>
+
+          <!-- Right Outfit Selector Grid -->
+          <div class="wardrobe-catalog-panel">
+            <div class="catalog-header">
+              <div>
+                <h2 class="section-heading">少東家・霓裳圖鑑</h2>
+                <p class="section-copy">點擊預覽動態紙娃娃，換裝後將直接帶入「江湖試煉」並替換專屬劍氣特效。</p>
+              </div>
+              <div class="catalog-bayin-badge">
+                <span>現有八音竅：</span>
+                <strong id="wardrobe-bayin-val">0</strong>
+              </div>
+            </div>
+
+            <div class="wardrobe-grid" id="wardrobe-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

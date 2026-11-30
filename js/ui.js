@@ -1,0 +1,856 @@
+(function (global) {
+  'use strict';
+
+  var YG = (global.YanyunGame = global.YanyunGame || {});
+
+  function UIController() {
+    this.activeTab = 'battle';
+    this.previewOutfitId = 'qinghe';
+    this.isSynthesizing = false;
+    this.isTrialActive = false;
+
+    this.battleFx = null;
+    this.wardrobeFx = null;
+    this.ritualFx = null;
+    this.combat = null;
+  }
+
+  UIController.prototype.init = function () {
+    this.cacheDom();
+    this.bindEvents();
+
+    var snap = YG.State.load();
+    this.previewOutfitId = snap.equippedOutfit;
+
+    // Initialize Canvas VFX engines
+    this.battleFx = new YG.StageFX(this.dom.battleCanvas, {
+      mode: 'battle',
+      outfitId: snap.equippedOutfit
+    });
+    this.battleFx.start();
+
+    this.wardrobeFx = new YG.StageFX(this.dom.wardrobeCanvas, {
+      mode: 'wardrobe',
+      outfitId: this.previewOutfitId
+    });
+
+    this.ritualFx = new YG.RitualFX(this.dom.ritualCanvas);
+    this.ritualFx.setPreviewCount(snap.niaoniao);
+
+    // Initialize Combat engine
+    var self = this;
+    this.combat = new YG.CombatGame(
+      {
+        arenaEl: this.dom.arena,
+        heroineEl: this.dom.battleHeroine,
+        bossEl: this.dom.battleBoss,
+        fx: this.battleFx
+      },
+      {
+        onHud: function (hud) {
+          self.renderCombatHud(hud);
+        },
+        onStateChange: function (state, stage) {
+          self.renderCombatOverlay(state, stage);
+        },
+        onVictory: function (summary) {
+          self.renderVictoryOverlay(summary);
+        },
+        onDefeat: function () {
+          self.renderDefeatOverlay();
+        }
+      }
+    );
+
+    // Subscribe to state updates
+    YG.State.subscribe(function (nextSnap) {
+      self.syncFromState(nextSnap);
+    });
+
+    this.combat.setStage('stage1');
+    this.syncFromState(snap);
+    this.renderStageSelector(snap);
+  };
+
+  UIController.prototype.cacheDom = function () {
+    this.dom = {
+      navTabs: document.querySelectorAll('.nav-tab'),
+      tabPanels: document.querySelectorAll('.tab-panel'),
+      toastBanner: document.getElementById('toast-banner'),
+      navRitualDot: document.getElementById('nav-ritual-dot'),
+      navWardrobeDot: document.getElementById('nav-wardrobe-dot'),
+
+      pillNiaoniao: document.getElementById('pill-niaoniao'),
+      hudNiaoniao: document.getElementById('hud-niaoniao'),
+      hudBayinqiao: document.getElementById('hud-bayinqiao'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundToggleLabel: document.getElementById('sound-toggle-label'),
+
+      stageSelector: document.getElementById('stage-selector'),
+      battlePlayerOutfitName: document.getElementById('battle-player-outfit-name'),
+      hudCombo: document.getElementById('hud-combo'),
+      hudHearts: document.getElementById('hud-hearts'),
+      hudStatusTags: document.getElementById('hud-status-tags'),
+      hudScore: document.getElementById('hud-score'),
+      hudBossTitle: document.getElementById('hud-boss-title'),
+      hudBossName: document.getElementById('hud-boss-name'),
+      hudPostureFill: document.getElementById('hud-posture-fill'),
+      hudPostureNum: document.getElementById('hud-posture-num'),
+
+      arena: document.getElementById('battle-arena'),
+      battleHeroine: document.getElementById('battle-heroine'),
+      battleBoss: document.getElementById('battle-boss'),
+      battleCanvas: document.getElementById('battle-fx-canvas'),
+      battleOverlay: document.getElementById('battle-overlay'),
+
+      overlayIdle: document.getElementById('overlay-idle'),
+      overlayStageBadge: document.getElementById('overlay-stage-badge'),
+      overlayBossTitle: document.getElementById('overlay-boss-title'),
+      overlayStageDesc: document.getElementById('overlay-stage-desc'),
+      startBattleBtn: document.getElementById('start-battle-btn'),
+
+      overlayVictory: document.getElementById('overlay-victory'),
+      victoryGrade: document.getElementById('victory-grade'),
+      vicScore: document.getElementById('vic-score'),
+      vicCombo: document.getElementById('vic-combo'),
+      vicPerfect: document.getElementById('vic-perfect'),
+      vicReward: document.getElementById('vic-reward'),
+      vicRewardDetail: document.getElementById('vic-reward-detail'),
+      retryVictoryBtn: document.getElementById('retry-victory-btn'),
+      gotoRitualBtn: document.getElementById('goto-ritual-btn'),
+      gotoWardrobeBtn: document.getElementById('goto-wardrobe-btn'),
+
+      overlayDefeat: document.getElementById('overlay-defeat'),
+      retryDefeatBtn: document.getElementById('retry-defeat-btn'),
+
+      parryBtn: document.getElementById('parry-btn'),
+      parryBtnLabel: document.getElementById('parry-btn-label'),
+      dodgeBtn: document.getElementById('dodge-btn'),
+      dodgeBtnLabel: document.getElementById('dodge-btn-label'),
+      modChips: document.querySelectorAll('.mod-chip'),
+      modifierMultBadge: document.getElementById('modifier-mult-badge'),
+
+      // Ritual
+      ritualCanvas: document.getElementById('ritual-canvas'),
+      ritualSlots: document.getElementById('ritual-slots'),
+      ritualNiaoniaoCount: document.getElementById('ritual-niaoniao-count'),
+      ritualBayinqiaoCount: document.getElementById('ritual-bayinqiao-count'),
+      trialStartBtn: document.getElementById('trial-start-btn'),
+      trialHudBar: document.getElementById('trial-hud-bar'),
+      trialStrikeBtn: document.getElementById('trial-strike-btn'),
+      synthesizeBtn: document.getElementById('synthesize-btn'),
+      ritualStatusMsg: document.getElementById('ritual-status-msg'),
+      demoPackBtn: document.getElementById('demo-pack-btn'),
+      luxuryDemoBtn: document.getElementById('luxury-demo-btn'),
+      resetProgressBtn: document.getElementById('reset-progress-btn'),
+
+      // Wardrobe
+      wardrobeCanvas: document.getElementById('wardrobe-fx-canvas'),
+      wardrobeHeroine: document.getElementById('wardrobe-heroine'),
+      btnDemoSlash: document.getElementById('btn-demo-slash'),
+      btnDemoParry: document.getElementById('btn-demo-parry'),
+      btnDemoTwirl: document.getElementById('btn-demo-twirl'),
+      btnToggleHat: document.getElementById('btn-toggle-hat'),
+      wardrobePreviewTag: document.getElementById('wardrobe-preview-tag'),
+      wardrobePreviewName: document.getElementById('wardrobe-preview-name'),
+      wardrobePreviewWeapon: document.getElementById('wardrobe-preview-weapon'),
+      wardrobePreviewLore: document.getElementById('wardrobe-preview-lore'),
+      wardrobeActionBtn: document.getElementById('wardrobe-action-btn'),
+      wardrobeBayinVal: document.getElementById('wardrobe-bayin-val'),
+      wardrobeGrid: document.getElementById('wardrobe-grid')
+    };
+  };
+
+  UIController.prototype.bindEvents = function () {
+    var self = this;
+
+    this.dom.navTabs.forEach(function (tabBtn) {
+      tabBtn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        self.switchTab(tabBtn.dataset.tab);
+      });
+    });
+
+    this.dom.soundToggleBtn.addEventListener('click', function () {
+      var cur = YG.State.get().soundEnabled;
+      YG.State.setSoundEnabled(!cur);
+      if (!cur) {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+      }
+    });
+
+    this.dom.startBattleBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      YG.AudioFX.unlock();
+      YG.AudioFX.playUiClick();
+      self.combat.startMatch();
+    });
+
+    this.dom.retryVictoryBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      YG.AudioFX.unlock();
+      YG.AudioFX.playUiClick();
+      self.combat.startMatch();
+    });
+
+    this.dom.retryDefeatBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      YG.AudioFX.unlock();
+      YG.AudioFX.playUiClick();
+      self.combat.startMatch();
+    });
+
+    this.dom.gotoRitualBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      YG.AudioFX.playUiClick();
+      self.switchTab('ritual');
+    });
+
+    this.dom.gotoWardrobeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      YG.AudioFX.playUiClick();
+      self.switchTab('wardrobe');
+    });
+
+    // Parry & Dodge triggers
+    this.dom.parryBtn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      YG.AudioFX.unlock();
+      self.combat.parry();
+    });
+
+    if (this.dom.dodgeBtn) {
+      this.dom.dodgeBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        YG.AudioFX.unlock();
+        self.combat.dodge();
+      });
+    }
+
+    // Challenge modifier toggles
+    this.dom.modChips.forEach(function (chip) {
+      chip.addEventListener('click', function (e) {
+        e.stopPropagation();
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        chip.classList.toggle('is-active');
+        var mods = { noRing: false, strict: false, oneHp: false };
+        self.dom.modChips.forEach(function (c) {
+          if (c.classList.contains('is-active')) {
+            mods[c.dataset.mod] = true;
+          }
+        });
+        self.combat.setModifiers(mods);
+        if (self.dom.modifierMultBadge) {
+          var mult = self.combat.getRewardMultiplier();
+          self.dom.modifierMultBadge.textContent = '獎勵倍率：×' + mult.toFixed(1);
+          self.dom.modifierMultBadge.classList.toggle('is-boosted', mult > 1);
+        }
+      });
+    });
+
+    this.dom.arena.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.arena-overlay') && self.dom.battleOverlay.classList.contains('is-visible')) {
+        return;
+      }
+      YG.AudioFX.unlock();
+      self.combat.parry();
+    });
+
+    // Keyboard shortcuts (battle + ritual trial)
+    global.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (self.activeTab === 'battle') {
+        if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Enter') {
+          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready') {
+            e.preventDefault();
+            YG.AudioFX.unlock();
+            self.combat.parry();
+          }
+        } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
+          if (self.combat.state === 'fighting' || self.combat.state === 'execute_ready') {
+            e.preventDefault();
+            YG.AudioFX.unlock();
+            self.combat.dodge();
+          }
+        }
+      } else if (self.activeTab === 'ritual' && self.isTrialActive) {
+        if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
+          e.preventDefault();
+          YG.AudioFX.unlock();
+          self.ritualFx.strikeTrial();
+        }
+      }
+    });
+
+    // Ritual events
+    if (this.dom.trialStartBtn) {
+      this.dom.trialStartBtn.addEventListener('click', function () {
+        self.handleStartTrial();
+      });
+    }
+
+    if (this.dom.trialStrikeBtn) {
+      this.dom.trialStrikeBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (!self.isTrialActive) return;
+        YG.AudioFX.unlock();
+        self.ritualFx.strikeTrial();
+      });
+    }
+
+    this.dom.ritualCanvas.addEventListener('pointerdown', function (e) {
+      if (!self.isTrialActive) return;
+      e.preventDefault();
+      YG.AudioFX.unlock();
+      self.ritualFx.strikeTrial();
+    });
+
+    this.dom.synthesizeBtn.addEventListener('click', function () {
+      self.handleSynthesize();
+    });
+
+    this.dom.demoPackBtn.addEventListener('click', function () {
+      YG.AudioFX.unlock();
+      YG.AudioFX.playEquip();
+      YG.State.grantDemoPack();
+      self.dom.ritualStatusMsg.textContent = '已領取試玩禮包！獲得 10 枚裊裊之音，可立即合成八音竅。';
+    });
+
+    if (this.dom.luxuryDemoBtn) {
+      this.dom.luxuryDemoBtn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playSynthesizeReveal();
+        YG.State.grantLuxuryDemoPack();
+        self.dom.ritualStatusMsg.textContent = '已獲得 5 顆八音竅！可前往霓裳衣櫥自由兌換華品至至臻神品時裝。';
+      });
+    }
+
+    this.dom.resetProgressBtn.addEventListener('click', function () {
+      YG.AudioFX.playUiClick();
+      var snap = YG.State.resetProgress();
+      self.previewOutfitId = snap.equippedOutfit;
+      self.ritualFx.resetToIdle(0);
+      if (self.combat && self.combat.stage.hiddenUntilOutfit) {
+        self.combat.setStage('stage1');
+        self.renderStageSelector(YG.State.get());
+      }
+      self.dom.ritualStatusMsg.textContent = '進度已重設回初始狀態。';
+    });
+
+    // Wardrobe showcase pose actions
+    this.dom.btnDemoSlash.addEventListener('click', function () {
+      YG.AudioFX.unlock();
+      YG.AudioFX.playParry('perfect');
+      YG.setChibiState(self.dom.wardrobeHeroine, 'slash', 360);
+      self.wardrobeFx.spawnShowcaseSlash(YG.getOutfit(self.previewOutfitId));
+    });
+
+    this.dom.btnDemoParry.addEventListener('click', function () {
+      YG.AudioFX.unlock();
+      YG.AudioFX.playParry('good');
+      YG.setChibiState(self.dom.wardrobeHeroine, 'parry', 420);
+    });
+
+    this.dom.btnDemoTwirl.addEventListener('click', function () {
+      YG.AudioFX.unlock();
+      YG.AudioFX.playEquip();
+      YG.setChibiState(self.dom.wardrobeHeroine, 'twirl', 740);
+    });
+
+    this.dom.btnToggleHat.addEventListener('click', function () {
+      YG.AudioFX.unlock();
+      YG.AudioFX.playUiClick();
+      YG.State.toggleHat();
+    });
+
+    this.dom.wardrobeActionBtn.addEventListener('click', function () {
+      self.handleWardrobeAction();
+    });
+
+    global.addEventListener('resize', function () {
+      if (self.battleFx) self.battleFx.resize();
+      if (self.wardrobeFx) self.wardrobeFx.resize();
+      if (self.ritualFx) self.ritualFx.resize();
+    });
+  };
+
+  UIController.prototype.switchTab = function (tabName) {
+    if (this.activeTab === tabName) return;
+
+    // Pause combat or cancel trial if leaving tab mid-action
+    if (this.activeTab === 'battle' && tabName !== 'battle') {
+      this.combat.stop();
+    }
+    if (this.activeTab === 'ritual' && tabName !== 'ritual' && this.isTrialActive) {
+      this.isTrialActive = false;
+      this.ritualFx.cancelTrial(YG.State.get().niaoniao);
+      this.hideTrialControls();
+    }
+
+    this.activeTab = tabName;
+
+    this.dom.navTabs.forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.tab === tabName);
+    });
+
+    this.dom.tabPanels.forEach(function (panel) {
+      var match = panel.id === 'tab-' + tabName;
+      panel.hidden = !match;
+      panel.classList.toggle('is-active', match);
+    });
+
+    if (tabName === 'battle') {
+      this.wardrobeFx.stop();
+      this.ritualFx.stop();
+      this.battleFx.resize();
+      this.battleFx.start();
+    } else if (tabName === 'ritual') {
+      this.battleFx.stop();
+      this.wardrobeFx.stop();
+      this.ritualFx.resize();
+      if (!this.isSynthesizing) {
+        this.ritualFx.resetToIdle(YG.State.get().niaoniao);
+      }
+      this.ritualFx.start();
+    } else if (tabName === 'wardrobe') {
+      this.battleFx.stop();
+      this.ritualFx.stop();
+      this.wardrobeFx.resize();
+      this.wardrobeFx.start();
+      this.renderWardrobe(YG.State.get());
+    }
+  };
+
+  UIController.prototype.syncFromState = function (snap) {
+    this.dom.hudNiaoniao.textContent = String(snap.niaoniao);
+    this.dom.hudBayinqiao.textContent = String(snap.bayinqiao);
+    this.dom.pillNiaoniao.classList.toggle('is-ready', snap.niaoniao >= 10);
+    this.dom.soundToggleLabel.textContent = snap.soundEnabled ? '音律：開' : '音律：關';
+
+    var canSynth = snap.niaoniao >= 10;
+    var lowestLockedCost = Infinity;
+    YG.OUTFITS.forEach(function (o) {
+      if (snap.unlockedOutfits.indexOf(o.id) === -1 && o.cost < lowestLockedCost) {
+        lowestLockedCost = o.cost;
+      }
+    });
+    this.dom.navRitualDot.hidden = !canSynth;
+    this.dom.navWardrobeDot.hidden = !(snap.bayinqiao >= lowestLockedCost);
+
+    // Update Battle Heroine & FX
+    var equipped = YG.getOutfit(snap.equippedOutfit);
+    this.dom.battlePlayerOutfitName.textContent = '少東家・' + equipped.name;
+    YG.renderChibiHeroine(this.dom.battleHeroine, equipped.id, {
+      idPrefix: 'battle_hero_',
+      hatEnabled: snap.hatEnabled
+    });
+    if (this.battleFx) {
+      this.battleFx.setOutfit(equipped.id);
+    }
+
+    // Update Stage selector cleared tags
+    this.renderStageSelector(snap);
+
+    // Update Ritual view
+    this.renderRitualView(snap);
+
+    // Update Wardrobe view
+    this.renderWardrobe(snap);
+  };
+
+  UIController.prototype.showToast = function (msg) {
+    if (!this.dom.toastBanner) return;
+    var el = this.dom.toastBanner;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(function () {
+      el.hidden = true;
+    }, 4500);
+  };
+
+  UIController.prototype.renderStageSelector = function (snap) {
+    var self = this;
+    var curStageId = this.combat ? this.combat.stage.id : 'stage1';
+    this.dom.stageSelector.innerHTML = YG.STAGES.map(function (st) {
+      var locked = Boolean(st.hiddenUntilOutfit && snap.unlockedOutfits.indexOf(st.hiddenUntilOutfit) === -1);
+      var active = !locked && st.id === curStageId;
+      var cleared = snap.clearedStages.indexOf(st.id) !== -1;
+      var stars = '★'.repeat(st.stars) + '☆'.repeat(Math.max(0, 3 - st.stars));
+
+      if (locked) {
+        return [
+          '<button type="button" class="stage-pill is-hidden-locked" data-stage-id="' + st.id + '" data-locked="true">',
+          '  <div>',
+          '    <div class="stage-pill-title">？？？・隱藏宗師</div>',
+          '    <div class="stage-pill-sub">機緣未至・封印猶存</div>',
+          '  </div>',
+          '  <div class="stage-pill-meta">',
+          '    <span class="stage-stars">★★★★</span>',
+          '    <span class="stage-clear-tag">尚未解封</span>',
+          '  </div>',
+          '</button>'
+        ].join('');
+      }
+
+      return [
+        '<button type="button" class="stage-pill' + (st.hiddenUntilOutfit ? ' is-hidden-boss' : '') + (active ? ' is-active' : '') + '" data-stage-id="' + st.id + '">',
+        '  <div>',
+        '    <div class="stage-pill-title">' + st.name + '・' + st.bossName + '</div>',
+        '    <div class="stage-pill-sub">通關獎勵 +' + st.baseReward + ' 裊裊之音' + (cleared ? '' : '（首通 +' + st.firstClearBonus + '）') + '</div>',
+        '  </div>',
+        '  <div class="stage-pill-meta">',
+        '    <span class="stage-stars">' + stars + '</span>',
+        cleared ? '<span class="stage-clear-tag">已首通</span>' : '<span class="stage-clear-tag">' + (st.hiddenUntilOutfit ? '隱藏降臨' : '未首通') + '</span>',
+        '  </div>',
+        '</button>'
+      ].join('');
+    }).join('');
+
+    this.dom.stageSelector.querySelectorAll('.stage-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        if (btn.dataset.locked === 'true') {
+          self.showToast('太虛心鏡封印猶存，似乎仍欠缺某種稀世機緣…');
+          return;
+        }
+        self.combat.setStage(btn.dataset.stageId);
+        self.renderStageSelector(YG.State.get());
+      });
+    });
+  };
+
+  UIController.prototype.renderCombatHud = function (hud) {
+    this.dom.hudScore.textContent = String(hud.score);
+    this.dom.hudBossName.textContent = hud.stage.bossName;
+    this.dom.hudBossTitle.textContent = hud.stage.bossTitle;
+    this.dom.arena.dataset.arena = hud.stage.arenaTheme;
+
+    if (hud.combo > 1) {
+      this.dom.hudCombo.hidden = false;
+      this.dom.hudCombo.textContent = hud.combo + ' 連破';
+    } else {
+      this.dom.hudCombo.hidden = true;
+    }
+
+    var heartsHtml = [];
+    for (var i = 0; i < hud.maxHp; i++) {
+      heartsHtml.push('<span class="heart-pip' + (i >= hud.hp ? ' is-empty' : '') + '"></span>');
+    }
+    this.dom.hudHearts.innerHTML = heartsHtml.join('');
+
+    if (this.dom.hudStatusTags) {
+      var tags = hud.tags || [];
+      this.dom.hudStatusTags.innerHTML = tags.map(function (t) {
+        return '<span class="status-pill ' + t.cls + '">' + t.text + '</span>';
+      }).join('');
+    }
+
+    var pct = Math.min(100, Math.round((hud.posture / hud.postureMax) * 100));
+    this.dom.hudPostureFill.style.width = pct + '%';
+    this.dom.hudPostureNum.textContent = pct + '%';
+
+    if (this.combat && this.combat.state === 'fighting') {
+      if (hud.punishMode === 'rescue') {
+        this.dom.parryBtn.classList.add('is-locked');
+        this.dom.parryBtnLabel.textContent = '露綻鎖死';
+        if (this.dom.dodgeBtn) this.dom.dodgeBtn.classList.remove('is-locked');
+        if (this.dom.dodgeBtn) this.dom.dodgeBtn.classList.add('is-rescue');
+        if (this.dom.dodgeBtnLabel) this.dom.dodgeBtnLabel.textContent = '險避救命！';
+      } else if (hud.punishMode === 'doomed') {
+        this.dom.parryBtn.classList.add('is-locked');
+        this.dom.parryBtnLabel.textContent = '露綻鎖死';
+        if (this.dom.dodgeBtn) {
+          this.dom.dodgeBtn.classList.remove('is-rescue');
+          this.dom.dodgeBtn.classList.add('is-locked');
+        }
+        if (this.dom.dodgeBtnLabel) this.dom.dodgeBtnLabel.textContent = '身法露綻';
+      } else {
+        this.dom.parryBtn.classList.remove('is-locked');
+        this.dom.parryBtnLabel.textContent = '一念卸勢';
+        if (this.dom.dodgeBtn) this.dom.dodgeBtn.classList.remove('is-rescue', 'is-locked');
+        if (this.dom.dodgeBtnLabel) this.dom.dodgeBtnLabel.textContent = '極限閃避';
+      }
+    }
+  };
+
+  UIController.prototype.renderCombatOverlay = function (state, stage) {
+    this.dom.overlayIdle.hidden = state !== 'idle';
+    this.dom.overlayVictory.hidden = state !== 'victory';
+    this.dom.overlayDefeat.hidden = state !== 'defeat';
+
+    if (state === 'idle') {
+      this.dom.overlayStageBadge.textContent = stage.name + '・' + stage.difficulty;
+      this.dom.overlayBossTitle.textContent = '挑戰・' + stage.bossName;
+      this.dom.overlayStageDesc.textContent = stage.desc;
+      this.dom.battleOverlay.classList.add('is-visible');
+    } else if (state === 'victory' || state === 'defeat') {
+      this.dom.battleOverlay.classList.add('is-visible');
+    } else {
+      this.dom.battleOverlay.classList.remove('is-visible');
+    }
+
+    this.dom.parryBtn.classList.remove('is-locked');
+    if (this.dom.dodgeBtn) this.dom.dodgeBtn.classList.remove('is-rescue', 'is-locked');
+    if (this.dom.dodgeBtnLabel) this.dom.dodgeBtnLabel.textContent = '極限閃避';
+
+    if (state === 'execute_ready') {
+      this.dom.parryBtn.classList.add('is-execute');
+      this.dom.parryBtnLabel.textContent = '一念破勢・斬殺！';
+    } else if (state === 'clash') {
+      this.dom.parryBtn.classList.add('is-execute');
+      this.dom.parryBtnLabel.textContent = '狂按破鏡連斬！';
+    } else {
+      this.dom.parryBtn.classList.remove('is-execute');
+      this.dom.parryBtnLabel.textContent = '一念卸勢';
+    }
+  };
+
+  UIController.prototype.renderVictoryOverlay = function (summary) {
+    this.dom.victoryGrade.textContent = summary.grade;
+    this.dom.vicScore.textContent = String(summary.score);
+    this.dom.vicCombo.textContent = String(summary.maxCombo);
+    this.dom.vicPerfect.textContent = String(summary.perfectCount);
+
+    var r = summary.rewardInfo;
+    this.dom.vicReward.textContent = '+' + r.reward + ' 裊裊之音';
+    var parts = ['基礎 +' + r.baseReward];
+    if (r.gradeBonus > 0) parts.push(summary.grade + '等 +' + r.gradeBonus);
+    if (r.firstBonus > 0) parts.push('首通 +' + r.firstBonus);
+    if (r.rewardMult > 1) parts.push('詞條倍率 ×' + r.rewardMult.toFixed(1));
+    this.dom.vicRewardDetail.textContent = parts.join(' ｜ ') + '（目前共 ' + r.totalNiaoniao + ' 枚）';
+
+    this.dom.gotoRitualBtn.textContent = r.totalNiaoniao >= 10 ? '集滿 10 枚！前往合成八音竅' : '前往和鳴合竅';
+  };
+
+  UIController.prototype.renderDefeatOverlay = function () {
+    // Handled via renderCombatOverlay visibility
+  };
+
+  UIController.prototype.renderRitualView = function (snap) {
+    this.dom.ritualNiaoniaoCount.textContent = snap.niaoniao + ' / 10';
+    this.dom.ritualBayinqiaoCount.textContent = String(snap.bayinqiao);
+
+    var filledCount = Math.min(10, snap.niaoniao);
+    var slotsHtml = [];
+    for (var i = 0; i < 10; i++) {
+      slotsHtml.push('<span class="ritual-slot-pip' + (i < filledCount ? ' is-filled' : '') + '"></span>');
+    }
+    this.dom.ritualSlots.innerHTML = slotsHtml.join('');
+
+    if (!this.isSynthesizing && !this.isTrialActive) {
+      this.ritualFx.setPreviewCount(snap.niaoniao);
+      var ready = snap.niaoniao >= 10;
+      this.dom.synthesizeBtn.disabled = !ready;
+      if (this.dom.trialStartBtn) {
+        this.dom.trialStartBtn.disabled = !ready;
+      }
+
+      if (ready && this.dom.ritualStatusMsg.textContent.indexOf('八音竅') === -1 && this.dom.ritualStatusMsg.textContent.indexOf('試煉') === -1) {
+        this.dom.ritualStatusMsg.textContent = '已集滿 10 枚裊裊之音！可選「天音試煉」拚雙倍，或點「穩健合鳴」直接合成。';
+      }
+    }
+  };
+
+  UIController.prototype.hideTrialControls = function () {
+    if (this.dom.trialHudBar) this.dom.trialHudBar.hidden = true;
+    if (this.dom.trialStrikeBtn) this.dom.trialStrikeBtn.hidden = true;
+    if (this.dom.ritualCanvas) this.dom.ritualCanvas.classList.remove('is-trial-active');
+  };
+
+  UIController.prototype.handleStartTrial = function () {
+    if (this.isSynthesizing || this.isTrialActive) return;
+    var snap = YG.State.get();
+    if (snap.niaoniao < 10) return;
+
+    var self = this;
+    YG.AudioFX.unlock();
+    YG.AudioFX.playUiClick();
+
+    this.isTrialActive = true;
+    if (this.dom.trialStartBtn) this.dom.trialStartBtn.disabled = true;
+    this.dom.synthesizeBtn.disabled = true;
+    if (this.dom.trialHudBar) {
+      this.dom.trialHudBar.hidden = false;
+      this.dom.trialHudBar.textContent = '定音進度：1 / 6｜完美 0';
+    }
+    if (this.dom.trialStrikeBtn) this.dom.trialStrikeBtn.hidden = false;
+    this.dom.ritualCanvas.classList.add('is-trial-active');
+    this.dom.ritualStatusMsg.textContent = '指針掃過鎏金音弧時按下「定音鎖弦」（Space 或點擊陣盤）！';
+
+    this.ritualFx.startTrial({
+      onRound: function (result, completedStep, reversedNext, results) {
+        if (result === 'perfect') {
+          YG.AudioFX.playSynthesizeStep(completedStep + 2);
+          YG.AudioFX.playParry('perfect');
+        } else if (result === 'good') {
+          YG.AudioFX.playSynthesizeStep(completedStep);
+        } else {
+          YG.AudioFX.playWhiff();
+        }
+
+        var perfects = results.filter(function (r) { return r === 'perfect'; }).length;
+        if (self.dom.trialHudBar && completedStep < 6) {
+          self.dom.trialHudBar.textContent =
+            '定音進度：' + (completedStep + 1) + ' / 6｜完美 ' + perfects + (reversedNext ? '（⇄ 逆轉！）' : '');
+        }
+      },
+      onComplete: function (summary) {
+        self.isTrialActive = false;
+        self.hideTrialControls();
+        YG.State.synthesizeWithResult(summary.bayinqiaoGain, summary.refundNiaoniao);
+        YG.AudioFX.playSynthesizeReveal();
+        if (summary.tier === 'crit') {
+          YG.AudioFX.playVictory();
+          self.dom.ritualStatusMsg.textContent =
+            '✨ 天籟雙鳴！（6 全中・完美 ' + summary.perfects + '）暴擊獲得「八音竅」×2！';
+        } else if (summary.tier === 'upper') {
+          self.dom.ritualStatusMsg.textContent =
+            '🎵 上品共鳴！（命中 ' + summary.hits + '/6）獲得「八音竅」×1 ＋ 返還 3 枚裊裊之音！';
+        } else {
+          self.dom.ritualStatusMsg.textContent =
+            '🛡️ 穩健保底（命中 ' + summary.hits + '/6）：仍成功凝練「八音竅」×1！';
+        }
+        self.renderRitualView(YG.State.get());
+      }
+    });
+  };
+
+  UIController.prototype.handleSynthesize = function () {
+    if (this.isSynthesizing || this.isTrialActive) return;
+    var snap = YG.State.get();
+    if (snap.niaoniao < 10) return;
+
+    var self = this;
+    YG.AudioFX.unlock();
+    this.isSynthesizing = true;
+    this.dom.synthesizeBtn.disabled = true;
+    if (this.dom.trialStartBtn) this.dom.trialStartBtn.disabled = true;
+    this.dom.ritualStatusMsg.textContent = '十音穩健和鳴匯聚中…';
+
+    this.ritualFx.triggerSynthesis(
+      function (stepIdx) {
+        YG.AudioFX.playSynthesizeStep(stepIdx);
+      },
+      function () {
+        YG.State.synthesizeBayinqiao();
+        YG.AudioFX.playSynthesizeReveal();
+        self.isSynthesizing = false;
+        var updated = YG.State.get();
+        self.dom.ritualStatusMsg.textContent = '出金成功！已凝練「八音竅」×1（目前共 ' + updated.bayinqiao + ' 顆），快去霓裳衣櫥兌換新衣！';
+        self.renderRitualView(updated);
+      }
+    );
+  };
+
+  UIController.prototype.renderWardrobe = function (snap) {
+    var self = this;
+    this.dom.wardrobeBayinVal.textContent = String(snap.bayinqiao);
+
+    var preview = YG.getOutfit(this.previewOutfitId);
+    var unlocked = snap.unlockedOutfits.indexOf(preview.id) !== -1;
+    var equipped = snap.equippedOutfit === preview.id;
+
+    YG.renderChibiHeroine(this.dom.wardrobeHeroine, preview.id, {
+      idPrefix: 'wardrobe_hero_',
+      hatEnabled: snap.hatEnabled
+    });
+    if (this.wardrobeFx) {
+      this.wardrobeFx.setOutfit(preview.id);
+    }
+
+    this.dom.wardrobePreviewTag.className = 'detail-tag ' + (preview.rarityClass || '');
+    this.dom.wardrobePreviewTag.textContent = (preview.rarity || preview.tag) + (equipped ? '・目前著裝' : unlocked ? '・已擁有' : '・' + preview.cost + ' 八音竅');
+    this.dom.wardrobePreviewName.textContent = preview.name;
+    this.dom.wardrobePreviewWeapon.textContent = '佩劍：' + preview.weaponName;
+    this.dom.wardrobePreviewLore.textContent = preview.lore;
+
+    // Hat toggle only for xuanmo
+    if (preview.supportsHatToggle) {
+      this.dom.btnToggleHat.hidden = false;
+      this.dom.btnToggleHat.textContent = snap.hatEnabled ? '取下斗笠' : '戴上斗笠';
+    } else {
+      this.dom.btnToggleHat.hidden = true;
+    }
+
+    if (equipped) {
+      this.dom.wardrobeActionBtn.disabled = true;
+      this.dom.wardrobeActionBtn.textContent = '已著裝此套服飾';
+    } else if (unlocked) {
+      this.dom.wardrobeActionBtn.disabled = false;
+      this.dom.wardrobeActionBtn.textContent = '著裝出戰';
+    } else if (snap.bayinqiao >= preview.cost) {
+      this.dom.wardrobeActionBtn.disabled = false;
+      this.dom.wardrobeActionBtn.textContent = '以 ' + preview.cost + ' 顆八音竅兌換並著裝';
+    } else {
+      this.dom.wardrobeActionBtn.disabled = true;
+      this.dom.wardrobeActionBtn.textContent = '需 ' + preview.cost + ' 顆八音竅（尚缺 ' + (preview.cost - snap.bayinqiao) + ' 顆）';
+    }
+
+    this.dom.wardrobeGrid.innerHTML = YG.OUTFITS.map(function (o) {
+      var isUnlocked = snap.unlockedOutfits.indexOf(o.id) !== -1;
+      var isEquipped = snap.equippedOutfit === o.id;
+      var isPreview = preview.id === o.id;
+      var statusClass = isEquipped ? 'is-equipped' : isUnlocked ? 'is-owned' : 'is-locked';
+      var statusText = isEquipped ? '已裝備' : isUnlocked ? '已擁有' : o.cost + ' 八音竅';
+      var swatches = o.swatches.map(function (hex) {
+        return '<span class="swatch-dot" style="background:' + hex + '"></span>';
+      }).join('');
+
+      return [
+        '<div class="outfit-card ' + (o.rarityClass || '') + (isPreview ? ' is-previewing' : '') + '" data-outfit-id="' + o.id + '">',
+        '  <div class="outfit-card-top">',
+        '    <div class="outfit-title-wrap">',
+        '      <span class="rarity-badge ' + (o.rarityClass || '') + '">' + (o.rarity || o.tag) + '</span>',
+        '      <span class="outfit-card-name">' + o.name + '</span>',
+        '    </div>',
+        '    <span class="outfit-status-pill ' + statusClass + '">' + statusText + '</span>',
+        '  </div>',
+        '  <div class="outfit-card-sub">' + o.subtitle + '</div>',
+        '  <div class="swatch-row">' + swatches + '<span class="swatch-weapon">' + o.weaponName + '</span></div>',
+        '</div>'
+      ].join('');
+    }).join('');
+
+    this.dom.wardrobeGrid.querySelectorAll('.outfit-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        YG.AudioFX.unlock();
+        YG.AudioFX.playUiClick();
+        self.previewOutfitId = card.dataset.outfitId;
+        self.renderWardrobe(YG.State.get());
+        YG.setChibiState(self.dom.wardrobeHeroine, 'twirl', 680);
+      });
+    });
+  };
+
+  UIController.prototype.handleWardrobeAction = function () {
+    var snap = YG.State.get();
+    var id = this.previewOutfitId;
+    var unlocked = snap.unlockedOutfits.indexOf(id) !== -1;
+
+    YG.AudioFX.unlock();
+    if (unlocked) {
+      YG.State.equipOutfit(id);
+      YG.AudioFX.playEquip();
+      YG.setChibiState(this.dom.wardrobeHeroine, 'victory', 900);
+    } else {
+      var res = YG.State.unlockOutfit(id);
+      if (res.ok) {
+        if (id === 'tiansheng') {
+          YG.AudioFX.playBossUnlock();
+          this.showToast('✨ 隱藏宗師已解封！「太虛心鏡・無相金身」已在江湖試煉現身！');
+        } else {
+          YG.AudioFX.playSynthesizeReveal();
+        }
+        YG.setChibiState(this.dom.wardrobeHeroine, 'slash', 450);
+        this.wardrobeFx.spawnShowcaseSlash(YG.getOutfit(id));
+      }
+    }
+  };
+
+  YG.UI = new UIController();
+})(window);
