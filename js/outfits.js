@@ -371,55 +371,65 @@
       stars: 3,
       baseReward: 8,
       firstClearBonus: 4,
-      postureMax: 150,
-      phase2PostureMax: 185,
-      phase2SpeedMult: 1.18,
-      postureDecayPerSec: 10,
+      postureMax: 180,
+      phase2PostureMax: 222,
+      phase2SpeedMult: 1.26,
+      postureDecayPerSec: 12,
       phases: 2,
       drunkOnHit: false,
       sandstormPhase2: true,
       arenaTheme: 'hexi',
-      desc: '統領坐擁雙階段！首次破勢後進入「玉門沙暴狂暴」，預警環變淡且攻勢連綿。',
+      desc: '統領坐擁雙階段！首次破勢後進入「玉門沙暴狂暴」，預警環變淡且連斬疾如暴雨！',
       patterns: [
         [
-          { type: 'normal', windupMs: 720, postureGain: 16 },
-          { type: 'normal', windupMs: 500, postureGain: 18 },
-          { type: 'red', windupMs: 620, postureGain: 28 }
+          { type: 'normal', windupMs: 620, postureGain: 14 },
+          { type: 'normal', windupMs: 430, postureGain: 16 },
+          { type: 'red', windupMs: 520, postureGain: 24 }
         ],
         [
-          { type: 'gold', windupMs: 900, postureGain: 34 },
-          { type: 'red', windupMs: 560, postureGain: 28 }
+          { type: 'gold', windupMs: 760, postureGain: 30 },
+          { type: 'red', windupMs: 480, postureGain: 24 }
         ],
-        [{ type: 'red', windupMs: 780, postureGain: 30, feint: true, feintPauseMs: 250 }],
         [
-          { type: 'normal', windupMs: 680, postureGain: 16 },
-          { type: 'normal', windupMs: 460, postureGain: 18 },
-          { type: 'gold', windupMs: 640, postureGain: 30 }
+          { type: 'red', windupMs: 660, postureGain: 26, feint: true, feintPauseMs: 220 },
+          { type: 'gold', windupMs: 580, postureGain: 28 }
+        ],
+        [
+          { type: 'normal', windupMs: 580, postureGain: 14 },
+          { type: 'normal', windupMs: 400, postureGain: 16 },
+          { type: 'gold', windupMs: 540, postureGain: 26 }
         ]
       ],
       phase2Patterns: [
         [
-          { type: 'normal', windupMs: 660, postureGain: 16 },
-          { type: 'red', windupMs: 500, postureGain: 24 },
-          { type: 'gold', windupMs: 620, postureGain: 32 }
+          { type: 'normal', windupMs: 560, postureGain: 14 },
+          { type: 'red', windupMs: 430, postureGain: 22 },
+          { type: 'gold', windupMs: 520, postureGain: 28 }
         ],
         [
-          { type: 'gold', windupMs: 800, postureGain: 30 },
-          { type: 'normal', windupMs: 480, postureGain: 18 },
-          { type: 'red', windupMs: 540, postureGain: 28, feint: true, feintPauseMs: 230 }
+          { type: 'gold', windupMs: 680, postureGain: 26 },
+          { type: 'normal', windupMs: 410, postureGain: 16 },
+          { type: 'red', windupMs: 460, postureGain: 24, feint: true, feintPauseMs: 200 }
         ],
         [
-          { type: 'normal', windupMs: 620, postureGain: 15 },
-          { type: 'normal', windupMs: 440, postureGain: 16 },
-          { type: 'normal', windupMs: 440, postureGain: 18 },
-          { type: 'red', windupMs: 520, postureGain: 28 }
+          { type: 'normal', windupMs: 520, postureGain: 14 },
+          { type: 'normal', windupMs: 380, postureGain: 15 },
+          { type: 'normal', windupMs: 380, postureGain: 16 },
+          { type: 'red', windupMs: 440, postureGain: 24 }
         ],
         [
-          { type: 'red', windupMs: 680, postureGain: 26, feint: true, feintPauseMs: 240 },
-          { type: 'gold', windupMs: 660, postureGain: 32 }
+          { type: 'red', windupMs: 580, postureGain: 24, feint: true, feintPauseMs: 210 },
+          { type: 'gold', windupMs: 560, postureGain: 28 },
+          { type: 'red', windupMs: 450, postureGain: 24 }
+        ],
+        [
+          { type: 'gold', windupMs: 660, postureGain: 26 },
+          { type: 'red', windupMs: 440, postureGain: 22 },
+          { type: 'normal', windupMs: 390, postureGain: 16 },
+          { type: 'gold', windupMs: 540, postureGain: 28 }
         ]
       ],
-      restBetweenPatternsMs: [520, 760]
+      restBetweenPatternsMs: [420, 620]
     },
     {
       id: 'stage4',
