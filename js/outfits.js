@@ -299,68 +299,68 @@
       stars: 3,
       baseReward: 8,
       firstClearBonus: 4,
-      postureMax: 168,
-      phase2PostureMax: 215,
-      phase2SpeedMult: 1.24,
-      postureDecayPerSec: 12,
+      postureMax: 152,
+      phase2PostureMax: 188,
+      phase2SpeedMult: 1.16,
+      postureDecayPerSec: 9.5,
       phases: 2,
       drunkOnHit: false,
       sandstormPhase2: false,
       rainPhase2: true,
       arenaTheme: 'jiangnan',
-      desc: '畫舫煙雨中的瀟灑公子！以摺扇開合大幅變換快慢節奏，招式緊湊凌厲，善使「展扇緩拍」、「合扇疾踢」與連綿三踢，二階更將暴雨壓境！',
+      desc: '畫舫煙雨中的瀟灑公子！以摺扇開合變換快慢節奏，專精「展扇緩拍」、「合扇疾踢」與連綿踢擊，二階段將迎來煙雨疾影！',
       patterns: [
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 580, postureGain: 14, chainGapMs: 95 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 440, postureGain: 22 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 660, postureGain: 16, chainGapMs: 115 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 510, postureGain: 25 }
         ],
         [
-          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 880, postureGain: 24, chainGapMs: 90 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 390, postureGain: 18 }
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 960, postureGain: 26, chainGapMs: 110 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 460, postureGain: 20 }
         ],
         [
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 560, postureGain: 20, chainGapMs: 105 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 540, postureGain: 26 }
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 640, postureGain: 22, chainGapMs: 125 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 620, postureGain: 28 }
         ],
         [
-          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 920, postureGain: 26, chainGapMs: 100 },
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 450, postureGain: 24 }
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 1000, postureGain: 28, chainGapMs: 120 },
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 520, postureGain: 26 }
         ],
         [
-          { type: 'normal', tempo: 'slow', feint: true, feintPauseMs: 210, kick: 'kick-1', windupMs: 680, postureGain: 18, chainGapMs: 95 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 440, postureGain: 24 }
+          { type: 'normal', tempo: 'slow', feint: true, feintPauseMs: 220, kick: 'kick-1', windupMs: 760, postureGain: 20, chainGapMs: 115 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 510, postureGain: 26 }
         ]
       ],
       phase2Patterns: [
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 500, postureGain: 14, chainGapMs: 80 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 400, postureGain: 22 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 580, postureGain: 16, chainGapMs: 100 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 470, postureGain: 25 }
         ],
         [
-          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 840, postureGain: 22, chainGapMs: 95 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 500, postureGain: 26, chainGapMs: 90 },
-          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 420, postureGain: 24 }
+          { type: 'red', tempo: 'slow', kick: 'kick-1', windupMs: 930, postureGain: 24, chainGapMs: 115 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 580, postureGain: 28, chainGapMs: 110 },
+          { type: 'red', tempo: 'snap', kick: 'kick-1', windupMs: 490, postureGain: 26 }
         ],
         [
-          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 560, postureGain: 26, chainGapMs: 100 },
-          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 200, kick: 'kick-2', windupMs: 740, postureGain: 26 }
+          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 640, postureGain: 28, chainGapMs: 120 },
+          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 215, kick: 'kick-2', windupMs: 830, postureGain: 28 }
         ],
         [
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 510, postureGain: 13, chainGapMs: 80 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 380, postureGain: 14, chainGapMs: 80 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 510, postureGain: 26 }
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 590, postureGain: 15, chainGapMs: 100 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-2', windupMs: 450, postureGain: 16, chainGapMs: 100 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-1', windupMs: 590, postureGain: 28 }
         ],
         [
-          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 880, postureGain: 26, chainGapMs: 95 },
-          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 370, postureGain: 15, chainGapMs: 85 },
-          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 420, postureGain: 24 }
+          { type: 'gold', tempo: 'slow', kick: 'kick-2', windupMs: 960, postureGain: 28, chainGapMs: 115 },
+          { type: 'normal', tempo: 'snap', kick: 'kick-1', windupMs: 440, postureGain: 17, chainGapMs: 105 },
+          { type: 'red', tempo: 'snap', kick: 'kick-2', windupMs: 490, postureGain: 26 }
         ],
         [
-          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 200, kick: 'kick-1', windupMs: 700, postureGain: 22, chainGapMs: 95 },
-          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 510, postureGain: 26 }
+          { type: 'red', tempo: 'slow', feint: true, feintPauseMs: 215, kick: 'kick-1', windupMs: 790, postureGain: 24, chainGapMs: 115 },
+          { type: 'gold', tempo: 'snap', kick: 'kick-2', windupMs: 590, postureGain: 28 }
         ]
       ],
-      restBetweenPatternsMs: [430, 640]
+      restBetweenPatternsMs: [520, 740]
     },
     {
       id: 'stage3',

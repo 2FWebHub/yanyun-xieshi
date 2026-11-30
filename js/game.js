@@ -428,9 +428,9 @@
       var u = atk.elapsedMs / Math.max(1, atk.impactMs);
       var shaped = u;
       if (atk.tempo === 'slow') {
-        shaped = u <= 1 ? Math.pow(u, 1.85) : u;
+        shaped = u <= 1 ? Math.pow(u, 1.55) : u;
       } else if (atk.tempo === 'snap') {
-        shaped = u <= 1 ? Math.pow(u, 0.82) : u;
+        shaped = u <= 1 ? Math.pow(u, 0.88) : u;
       }
       return {
         visualProgress: shaped,
